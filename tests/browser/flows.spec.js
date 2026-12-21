@@ -1,67 +1,93 @@
-import {test,expect} from '@playwright/test'
-const btn=(page,name)=>page.getByRole('button',{name,exact:true})
-test('mobile sign-up, one pick, leaderboard, chat, abuse, Ask and logout',async({page})=>{
-  await page.setViewportSize({width:390,height:844})
-  const errors=[]
-  page.on('pageerror',e=>errors.push(e.message))
+import { test, expect } from '@playwright/test'
+const btn = (page, name) => page.getByRole('button', { name, exact: true })
+test('mobile sign-up, one pick, leaderboard, chat, abuse, Ask and logout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
   await expect(page.locator('.livePill')).toHaveText('Live')
-  await btn(page,'Sign in').click()
-  await btn(page,'New here? Create account').click()
+  await btn(page, 'Sign in').click()
+  await btn(page, 'New here? Create account').click()
   await page.getByLabel('Display name').fill('Kiran')
-  await page.getByLabel('Email').fill('kiran-'+Date.now()+'@example.org')
+  await page.getByLabel('Email').fill('kiran-' + Date.now() + '@example.org')
   await page.getByLabel('Password').fill('E2E-game-test')
-  await btn(page,'Create account').click()
-  await expect(btn(page,'My account')).toBeVisible()
+  await btn(page, 'Create account').click()
+  await expect(btn(page, 'My account')).toBeVisible()
   await page.locator('.options button').nth(1).click()
   await expect(page.locator('.terms')).toContainText('Pick saved')
-  await btn(page,'Ranks').click()
+  await btn(page, 'Ranks').click()
   await expect(page.getByRole('dialog')).toContainText('Kiran')
   await page.keyboard.press('Escape')
-  await btn(page,'Chat').click()
+  await btn(page, 'Chat').click()
   await page.getByLabel('Chat message').fill('What a game!')
-  await btn(page,'Send message').click()
+  await btn(page, 'Send message').click()
   await expect(page.getByRole('log')).toContainText('What a game!')
   await page.getByLabel('Chat message').fill('you idiot')
-  await btn(page,'Send message').click()
+  await btn(page, 'Send message').click()
   await expect(page.getByRole('alert')).toContainText('respectful')
-  await btn(page,'Ask').click()
-  await btn(page,'Who is the top scorer?').click()
-  await expect(page.locator('.answer')).toContainText('off',{timeout:11000})
-  await btn(page,'Close').click()
-  await btn(page,'My account').click()
-  await btn(page,'Sign out').click()
-  await expect(btn(page,'Sign in')).toBeVisible()
+  await btn(page, 'Ask').click()
+  await btn(page, 'Who is the top scorer?').click()
+  await expect(page.locator('.answer')).toContainText('off', { timeout: 11000 })
+  await btn(page, 'Close').click()
+  await btn(page, 'My account').click()
+  await btn(page, 'Sign out').click()
+  await expect(btn(page, 'Sign in')).toBeVisible()
   expect(errors).toEqual([])
 })
-test('scorecard survives offline reload and the stream resumes',async({page,context})=>{
+test('scorecard survives offline reload and the stream resumes', async ({ page, context }) => {
   await page.goto('/')
-  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await expect(page.locator('.livePill')).toHaveText('Live')
-  const cursor=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('score-v1')).seq)
-  const start=await cursor()
+  const cursor = () => page.evaluate(() => JSON.parse(localStorage.getItem('score-v1')).seq)
+  const start = await cursor()
   await context.setOffline(true)
-  await page.reload({waitUntil:'domcontentloaded'})
+  await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(page.locator('.offline')).toContainText('Offline')
-  await btn(page,'Scorecard').click()
+  await btn(page, 'Scorecard').click()
   await expect(page.locator('table').first()).toContainText('Batter')
   expect(await cursor()).toBeGreaterThanOrEqual(start)
   await context.setOffline(false)
-  await expect(page.locator('.livePill')).toHaveText('Live',{timeout:12000})
-  await expect.poll(cursor,{timeout:8000}).toBeGreaterThan(start)
-  await btn(page,'Ball by ball').click()
+  await expect(page.locator('.livePill')).toHaveText('Live', { timeout: 12000 })
+  await expect.poll(cursor, { timeout: 8000 }).toBeGreaterThan(start)
+  await btn(page, 'Ball by ball').click()
   await page.getByLabel('Filter deliveries').selectOption('Wickets')
   expect(await page.locator('.delivery .ball:not(.bW)').count()).toEqual(0)
 })
-test('small phone through desktop layouts fit without horizontal overflow',async({page})=>{
+test('small phone through desktop layouts fit without horizontal overflow', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('.hero')
-  for(const width of [320,360,390,600,791,820,930,1024,1366]){
-    await page.setViewportSize({width,height:840})
-    const fits=await page.evaluate(()=>['body','.hero','.tabs','.headerInner','.grid','.terms'].every(selector=>{
-      const el=document.querySelector(selector)
-      return el.scrollWidth<=el.clientWidth+1
-    }))
-    expect(fits,'width '+width).toBe(true)
+  for (const width of [320, 360, 390, 600, 791, 820, 930, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 840 })
+    const fits = await page.evaluate(() =>
+      ['body', '.hero', '.tabs', '.headerInner', '.grid', '.terms'].every((selector) => {
+        const el = document.querySelector(selector)
+        return el.scrollWidth <= el.clientWidth + 1
+      })
+    )
+    expect(fits, 'width ' + width).toBe(true)
   }
+})
+test('a live phone resumes from its last cursor, including all missed balls', async ({
+  page,
+  context,
+}) => {
+  const requests = []
+  page.on('websocket', (ws) => requests.push(new URL(ws.url()).searchParams.get('since')))
+  await page.goto('/')
+  await expect(page.locator('.livePill')).toHaveText('Live')
+  const cursor = () => page.evaluate(() => JSON.parse(localStorage.getItem('score-v1')).seq)
+  const first = await cursor()
+  await expect.poll(cursor, { timeout: 7000 }).toBeGreaterThan(first)
+  await context.setOffline(true)
+  await expect(page.locator('.livePill')).toHaveText('Offline')
+  const saved = await cursor()
+  // Deliberately miss at least two scheduled deliveries.
+  await page.waitForTimeout(5800)
+  await context.setOffline(false)
+  await expect.poll(cursor, { timeout: 9000 }).toBeGreaterThanOrEqual(saved + 2)
+  expect(requests.slice(1)).toContain(String(saved))
+  const ids = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('score-v1')).balls.map((b) => b.seq)
+  )
+  for (let i = 1; i < ids.length; i++) expect(ids[i]).toBe(ids[i - 1] + 1)
 })

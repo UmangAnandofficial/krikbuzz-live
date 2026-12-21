@@ -11,7 +11,7 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "build": "vite build && node scripts/offline.js",
     "load": "node scripts/load.js",
-    "model": "node scripts/model.js",
+    "model": "node --use-env-proxy scripts/model.js",
     "e2e": "playwright test"
   },
   "keywords": [],
@@ -38,5 +38,10 @@
     "prettier": "^3.10.3",
     "vite": "^8.4.4"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "cmake-js": {
+      "tar": "8.1.12"
+    }
+  }
 }
