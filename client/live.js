@@ -79,7 +79,7 @@ export function useMatch(){
           const e=JSON.parse(data)
           if(e.type==='ball'){
             if(e.seq<=current.seq)return
-            if(e.seq!==current.seq)return socket.close()
+            if(e.seq!==current.seq+1)return socket.close()
             watchdog()
             if(e.seq>=initial.seq)setStatus('Live')
             if(e.wicket&&e.seq>initial.seq&&local('wickets')&&'Notification' in window&&Notification.permission==='granted'){
