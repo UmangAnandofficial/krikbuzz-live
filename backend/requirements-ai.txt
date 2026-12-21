@@ -1,0 +1,2 @@
+# Native CPU extension. The build needs a C++ compiler on Linux.
+llama-cpp-python==0.3.19
