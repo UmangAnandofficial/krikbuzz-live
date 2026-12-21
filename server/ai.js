@@ -56,7 +56,7 @@ export function createAI(enabled = true) {
         '.',
       parts,
       1.1,
-      4500
+      7500
     )
     return parts[0].some((x) => parts[1].some((y) => x + ' ' + y === value)) ? value : null
   }
