@@ -1,0 +1,24 @@
+# Krikbuzz Live API
+
+Interactive FastAPI docs are available at [localhost:3000/docs](http://localhost:3000/docs).
+
+Send JSON with `Content-Type: application/json`. Authenticated routes use `Authorization: Bearer <token>`. Replace `:id` with `demo`.
+
+| Route | Input / result |
+| --- | --- |
+| GET /api/health | `{"status":"ok"}` |
+| POST /api/auth/signup | `{email,password,name}` → `{token,user}`, status 201. Password length 8–256. |
+| POST /api/auth/login | `{email,password}` → `{token,user}` |
+| POST /api/auth/logout | Revokes the current bearer token. |
+| GET /api/matches | `{matches:[{id,seq,innings,over,state,nextPrediction,...}]}` |
+| GET /api/matches/:id/balls?since=42 | `{balls:[...]}` with seq greater than 42 in ascending order. |
+| GET /api/matches/:id/state | Snapshot, recent balls, last innings summary, messages, leaderboard and model status. |
+| POST /api/matches/:id/predictions | Authenticated `{innings,over,bucket}`, bucket exactly `0-5`, `6-10` or `11+`. Status 201 or 409 if locked or repeated. |
+| GET /api/matches/:id/predictions | Authenticated account’s latest picks. |
+| GET /api/matches/:id/leaderboard | `{leaderboard:[{rank,userId,name,points,correct,played}]}` |
+| POST /api/matches/:id/chat | Authenticated `{text}`, up to 280 characters. Status 201, 422 for abuse or 429 for exceeding five messages in ten seconds. |
+| GET /api/matches/:id/chat | Latest 60 saved messages. |
+| POST /api/matches/:id/ask | `{question}` → `{answer,seq,source}`. Try “Who is the top scorer?” or “What happened on the last ball?” |
+| POST /api/matches/:id/simulate | Admin-only extra delivery. Anonymous callers get 401 and fans get 403. |
+
+Connect with `ws://localhost:3000/ws?matchId=demo&since=42` after the stream has reached 42. Use `wss` on HTTPS. Omit since or use zero for all history. Advance the cursor **only** on type `ball`. Other events are `chat`, `leaderboard`, `commentary` and `summary`. Each ball includes its match ID, seq, server timestamp in milliseconds, innings, over, ball, batter, bowler, runs, extra, legal flag, wicket flag, score, commentary and end flags.

@@ -1,32 +1,33 @@
-# Verification record
+# React + FastAPI verification
 
-The checks below ran on one Linux Cloud computer with two CPU cores of quota, Node 24.22.3, a local SQLite database and Chromium. The app was built from a clean npm install. WebSocket results measure host-local connections. Public network latency and hosting cold starts still need a test on the submission URL.
+All checks ran on one Linux Cloud computer with a two-core CPU quota, Python 3.12, Node.js 24 and Chromium. The endpoints were exercised over localhost. Public network latency still needs a run on the submission URL.
 
-## Automated checks
+## What was checked
 
 | Check | Result |
 | --- | --- |
-| Scoring and API contracts | 10 passed. Includes legal deliveries, 80/2 to 89/3, wide lock, double prediction, score settlement, leaderboard, admin restriction, chat, refusal, replay and persistence across database connections. |
-| Qwen CPU smoke test | 1 passed. Generated permitted commentary and scorecard answer, checked moderation and a three-line innings summary. |
-| Playwright | 4 passed. Covered mobile sign-up, picks, ranks, chat, Ask, logout, offline reload, live reconnect and layouts from 320 to 1366 pixels. |
-| Dependency audit | npm audit reported zero known vulnerabilities at verification time. |
+| Python domain and API contracts | 11 passed, including the 80/2 to 89/3 example, a wide locking an over, simultaneous duplicate picks, exact and adjacent scoring, authentication, role enforcement, rate limits, moderation, REST history, reconnect and database restart. |
+| Local model | 1 additional test passed with Qwen2.5-0.5B. Covered constrained commentary, grounded Q&A, moderation and the three-line summary. |
+| React and browser | 5 checks covering signup, chat, predictions, ranks, Ask, logout, responsive layout, offline reload, reconnect from the last saved cursor and re-creating the FastAPI scorecard in JavaScript. |
+| Migration | Verified all 872 pre-migration deliveries against Python before and after copying SQLite. Compared the entire final snapshot and row counts for accounts, sessions, picks, messages and innings. Tested a fixed legacy password fixture. |
+| Tooling | Vite production build, Ruff lint and formatting checks passed. The frontend npm audit reported no known vulnerabilities at verification time. |
 
-## Realtime delivery
+## WebSocket delivery
 
-Each run connected 50 WebSocket clients to the same match for six consecutive balls. Latency starts at the server timestamp assigned before persistence and ends at receipt by the load driver. Each stream was checked for missing and duplicate sequence numbers. A separate reconnect checked four saved deliveries and the next live one.
+Each run connected 50 clients to the same match for six consecutive balls. Latency starts at the timestamp assigned before persistence and ends on receipt by the load driver. Each stream was checked for missing or duplicate sequence numbers. A separate connection replayed four saved deliveries followed by the next live one.
 
-| Local configuration | Ball messages | p95 | Maximum | Replay followed by live |
+| Local setup | Ball messages | p95 | Maximum | Reconnect |
 | --- | ---: | ---: | ---: | --- |
-| Single process, Qwen worker enabled, final preview | 300 / 300 | 13 ms | 13 ms | Passed |
-| Two Node processes, Redis 7.2.7, 25 clients each, AI off | 300 / 300 | 13 ms | 14 ms | Passed |
+| FastAPI with local Qwen enabled | 300 / 300 | 12 ms | 13 ms | Passed |
+| Two FastAPI instances, Redis 7.2.7, 25 clients each, AI off | 300 / 300 | 11 ms | 15 ms | Passed |
 
-A separate long replay test starts from seq 47, crosses multiple 128-row batches, reconnects and checks REST against socket order. The browser test independently goes offline for 5.8 seconds and checks that the new URL uses the last saved cursor and all retained deliveries are contiguous.
+The long replay test starts at sequence 47 and crosses several pages of history. The browser test goes offline for 5.8 seconds, reconnects with the saved cursor and checks that all retained deliveries are contiguous.
 
-## Scope
+## Limits
 
-- No external public URL was tested. The two Redis processes share one local database on the same machine. This test does not establish capacity for 100,000 users.
-- The model is small. Its phrasing is deliberately constrained and there are deterministic fallbacks. With two CPU models running at once, the original cold first prompt timed out. Priming the model before declaring it ready and allowing longer asynchronous ball generation resolved the observed failure on a clean rerun.
-- Voice recognition and device notification permissions depend on the browser. They were not verified with a physical microphone or mobile notification service. Wicket alerts operate during an active connection.
-- Simulator outcomes, player statistics and the labelled demo chat are synthetic. The match is not a real sporting event.
+- The two Redis processes share one local SQLite file. These measurements do not establish multi-host capacity.
+- The model uses constrained output with deterministic fallbacks. Its moderation can miss contextual abuse.
+- Voice recognition and browser alerts depend on browser features and permissions. Physical microphone input and device notifications were not verified.
+- All cricket events and labelled demo chat entries are simulated.
 
-See the [run and test instructions](../README.md) to reproduce each check.
+See [setup and tests](../README.md) and [the two-instance instructions](ARCHITECTURE.md).

@@ -16,7 +16,7 @@ India 10 overs ke baad **80/2** par hai. Tumne over 11 ke liye **6–10** chuna.
 | Double | 88/3 | 10.5 | Do runs aur mile. |
 | Single | 89/3 | 11.0 | Over complete. Predictions score hui. |
 
-Saat events the, chhe legal balls thi, nau runs aaye. Tumhe 10 points aur dost ko 3 points mile. Agar 12 runs aate aur tumne 0–5 chuna hota toh tumhe 0 milta. Ye exact scenario `tests/contract.test.js` mein chalta hai.
+Saat events the, chhe legal balls thi, nau runs aaye. Tumhe 10 points aur dost ko 3 points mile. Agar 12 runs aate aur tumne 0–5 chuna hota toh tumhe 0 milta. Ye exact scenario `backend/tests/test_contract.py` mein chalta hai.
 
 **Run rate** ke liye runs ko 6 se multiply karke legal balls se divide karte hain. 89 × 6 ÷ 66 = 8.09 runs per over. 10.5 ka matlab 10 overs aur 5 balls hai. Ise decimal 10.5 maan loge toh calculation galat ho jayegi.
 
@@ -29,9 +29,9 @@ simulator → delivery aur naya score → database commit → WebSocket → phon
 ```
 
 1. **Simulator** har kareeb 2.6 seconds par delivery banata hai. External cricket feed kharidne ki zaroorat nahi hai. 20 overs, 10 wickets ya chase complete hone par innings khatam hoti hai. Do innings ke baad naya game shuru hota hai.
-2. **Backend** score, wickets, extras, strike, batter aur bowler ke stats calculate karta hai. Ek transaction mein ball, match state aur over ke points save hote hain. Agar save fail hua toh adhura score kisi ko broadcast nahi hota.
+2. **FastAPI backend** score, wickets, extras, strike, batter aur bowler ke stats calculate karta hai. Ek transaction mein ball, match state aur over ke points save hote hain. Agar save fail hua toh adhura score kisi ko broadcast nahi hota.
 3. **WebSocket** server aur phone ke beech ek khula connection hai. Nayi ball aate hi server usse sabhi connected fans ko bhejta hai. REST API login, history, picks, chat aur sawaalon ke liye hai.
-4. **React** pehli baar scorecard ka snapshot leti hai. Har agle event par shared scoring function chalati hai. Device par last saved score offline bhi khul sakta hai.
+4. **React** pehli baar scorecard ka snapshot leti hai. Har agle event par frontend ka scoring function chalati hai. Device par last saved score offline bhi khul sakta hai.
 5. **AI** alag process mein chalti hai. Pehle facts se ek line dikh jaati hai. Model wali line ready hone par usi ball ka text replace hota hai. Score dobara add nahi hota.
 
 ## 3. Judges ke teen sawaal
@@ -54,7 +54,7 @@ simulator → delivery aur naya score → database commit → WebSocket → phon
 
 “WebSocket servers ko load balancer ke peeche split karunga. Ek authoritative simulator hoga, Redis se servers ko updates milenge, aur durable replay ke liye shared Postgres hoga. Slow sockets ko unlimited data queue karne ki jagah cursor se resume karwaunga. Commentary ek ball par ek baar generate hogi. Metrics mein p99 delay, missed seq, reconnect backlog, DB write latency aur AI queue time dekhunga.”
 
-**Honest test claim** — Local test mein 50 clients verify kiye hain. Ek lakh users ka design estimate hai. Redis demo mein dono Node processes ek hi machine par SQLite disk share karte hain.
+**Honest test claim** — Local test mein 50 clients verify kiye hain. Ek lakh users ka design estimate hai. Redis demo mein dono FastAPI instances ek hi machine par SQLite disk share karte hain.
 
 ## 4. Demo ka 2-minute order
 
@@ -67,15 +67,22 @@ simulator → delivery aur naya score → database commit → WebSocket → phon
 | 90–110 seconds | Offline scorecard, phir reconnect par missed balls |
 | 110–120 seconds | 50-client test ka actual output aur scaling ka ek trade-off |
 
-## 5. Code padhne ka order
+## 5. Project ko kaise padhein
+
+Sabse pehle [React entry point](../frontend/src/main.jsx) aur [App](../frontend/src/App.jsx) dekho. Yahan se pata chalta hai ki screen par kaunse components aate hain. Ab [FastAPI entry point](../backend/main.py) kholo. Isme application start hote hi database aur WebSocket hub ready hote hain.
+
+**Ek button ko end-to-end trace karo.** [Predict.jsx](../frontend/src/components/Predict.jsx) mein 6–10 choose karo. [api.js](../frontend/src/services/api.js) POST request bhejta hai. [FastAPI route](../backend/api/matches.py) signed-in fan ko verify karta hai. [Store](../backend/db/store.py) target over check karke pick save karta hai. Over khatam hote hi points calculate hote hain aur [hub](../backend/services/hub.py) leaderboard bhejta hai.
+
+Local server chalne par [FastAPI docs](http://localhost:3000/docs) kholo. GET matches chalao. Response mein `nextPrediction` dhoondo. Yahi wo over hai jiske liye fan abhi pick kar sakta hai.
+
 
 | File | Khud kya trace karna hai |
 |---|---|
-| [Scoring](../shared/cricket.js) | `deliver` aur `applyBall` mein wide aur wicket ka difference |
-| [Storage](../server/store.js) | Kaise ek hi over par double pick rukti hai |
-| [API](../server/app.js) | `tick` se broadcast aur AI alag kaise chalte hain |
-| [Socket hub](../server/hub.js) | `replay`, `cursor` aur live mode ka switch |
-| [Browser](../client/live.js) | Last seq, offline copy aur reconnect |
-| [AI](../server/ai.js) aur [facts](../server/facts.js) | Kaunse facts allowed hain aur kis situation mein refusal aata hai |
+| [Scoring](../backend/core/cricket.py) | `deliver` aur `_apply_legal` mein wide aur wicket ka difference |
+| [Storage](../backend/db/store.py) | Kaise ek hi over par double pick rukti hai |
+| [API](../backend/api/matches.py) aur [simulator](../backend/services/live.py) | `tick` se broadcast aur AI alag kaise chalte hain |
+| [Socket hub](../backend/services/hub.py) | `_replay`, `cursor` aur live mode ka switch |
+| [Browser](../frontend/src/hooks/useMatch.js) | Last seq, offline copy aur reconnect |
+| [AI](../backend/services/ai.py) aur [facts](../backend/services/facts.py) | Kaunse facts allowed hain aur kis situation mein refusal aata hai |
 
-**Khud karke dekho** — `tests/cricket.test.js` mein wide ko dot ball se replace karne par kya badlega, pehle guess karo. Phir test run karo aur result compare karo. Interview mein is ek example se tum scoring, sequencing aur prediction locking teeno explain kar sakte ho.
+**Khud karke dekho** — `backend/tests/test_cricket.py` mein wide ko dot ball se replace karne par kya badlega, pehle guess karo. Phir test run karo aur result compare karo. Interview mein is ek example se tum scoring, sequencing aur prediction locking teeno explain kar sakte ho.
