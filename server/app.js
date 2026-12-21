@@ -89,7 +89,7 @@ export async function makeApp({file='data/live.db',model=true,auto=true,seed=tru
   app.get(root+'/state',(req,res)=>{
     const m=store.current()
     const last=store.completed(m.innings-Number(!m.state.ended))
-    res.json({...m,balls:store.history(Math.max(m.seq-90,0),90).filter(b=>b.seq<=m.seq),last,
+    res.json({...m,previous:m.state.team===1?store.completed(m.innings-1)?.state:null,balls:store.history(Math.max(m.seq-90,0),90).filter(b=>b.seq<=m.seq),last,
       leaderboard:store.board(),messages:store.messages(),ai:ai.status()})
   })
   app.get(root+'/leaderboard',(req,res)=>res.json({leaderboard:store.board()}))
