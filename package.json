@@ -1,0 +1,41 @@
+{
+  "name": "krikbuzz",
+  "version": "1.0.0",
+  "description": "Live T20 match centre with replay, predictions and grounded AI",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "build": "vite build",
+    "load": "node scripts/load.js",
+    "model": "node scripts/model.js",
+    "e2e": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "lucide-react": "^1.94.0",
+    "node-llama-cpp": "^3.22.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "redis": "^6.4.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4"
+  },
+  "private": true
+}
