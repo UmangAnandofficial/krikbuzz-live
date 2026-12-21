@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 export default defineConfig({
-  testDir: './tests/browser',
+  testDir: './tests',
   workers: 1,
   timeout: 35000,
   use: {
@@ -10,7 +10,8 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: 'node server/index.js',
+        cwd: '..',
+        command: (process.env.PYTHON ?? 'python') + ' -m backend.main',
         env: { PORT: '3121', DB_PATH: ':memory:', AI_MODE: 'off' },
         url: 'http://localhost:3121/api/health',
       },

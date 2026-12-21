@@ -1,0 +1,36 @@
+[
+  {
+    "name": "India",
+    "code": "IND",
+    "players": [
+      "Rohit Sharma",
+      "Shubman Gill",
+      "Virat Kohli",
+      "Suryakumar Yadav",
+      "Hardik Pandya",
+      "Rinku Singh",
+      "Ravindra Jadeja",
+      "Axar Patel",
+      "Kuldeep Yadav",
+      "Jasprit Bumrah",
+      "Arshdeep Singh"
+    ]
+  },
+  {
+    "name": "Australia",
+    "code": "AUS",
+    "players": [
+      "Travis Head",
+      "Mitchell Marsh",
+      "Steve Smith",
+      "Glenn Maxwell",
+      "Josh Inglis",
+      "Tim David",
+      "Marcus Stoinis",
+      "Pat Cummins",
+      "Mitchell Starc",
+      "Adam Zampa",
+      "Josh Hazlewood"
+    ]
+  }
+]

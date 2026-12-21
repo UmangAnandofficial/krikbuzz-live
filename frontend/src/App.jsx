@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { createRoot } from 'react-dom/client'
 import {
   Bell,
   BellRing,
@@ -12,12 +11,19 @@ import {
   Target,
   WifiOff,
 } from 'lucide-react'
-import { useMatch, local } from './live'
-import { Hero, MatchPanel } from './Match'
-import { Alerts, Ask, Avatar, Chat, Leaders, Login, Predict, Rules } from './Community'
-import './style.css'
-
-function App() {
+import { local } from './services/api'
+import { useMatch } from './hooks/useMatch'
+import { Avatar } from './components/Common'
+import { Login } from './components/Login'
+import { Predict } from './components/Predict'
+import { Chat } from './components/Chat'
+import { Leaders } from './components/Leaders'
+import { Rules } from './components/Rules'
+import { Alerts } from './components/Alerts'
+import { Ask } from './components/Ask'
+import { Hero } from './components/Hero'
+import { MatchPanel } from './components/MatchPanel'
+export default function App() {
   const [session, change] = useState(() => local('session'))
   const [alerts, update] = useState(() => local('wickets'))
   const [modal, open] = useState(null)
@@ -127,5 +133,3 @@ function App() {
     </>
   )
 }
-createRoot(document.querySelector('#root')).render(<App />)
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})

@@ -7,3 +7,8 @@ models/
 test-results/
 playwright-report/
 *.log
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc

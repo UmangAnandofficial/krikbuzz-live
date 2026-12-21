@@ -6,7 +6,7 @@ const files = [
     .filter((f) => f.isFile() && f.name !== 'sw.js')
     .map((f) => f.parentPath.slice(4) + '/' + f.name),
 ]
-const sw = readFileSync('client/sw.js', 'utf8')
+const sw = readFileSync('src/sw.js', 'utf8')
 const hash = createHash('sha256').update(sw)
 files.slice(1).forEach((f) => hash.update(readFileSync('dist' + f)))
 writeFileSync(
