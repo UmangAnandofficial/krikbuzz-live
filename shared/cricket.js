@@ -41,6 +41,13 @@ export function deliver(previous,seq,kind) {
     bowler:teams[1-old.team].players[bowlerId(over)],
     runs:extra ? 1 : kind==='W' ? 0 : Number(kind), extra, legal:!extra, wicket:kind==='W'
   }
+  // Shot detail belongs to the simulated event, never inferred by the commentator.
+  const choose = items => items[Math.floor(Math.random()*items.length)]
+  if (ball.wicket) ball.dismissal=choose(['bowled','caught at mid-off','lbw','caught behind','caught at deep midwicket'])
+  else if (!extra) ball.shot=choose(ball.runs===0 ?
+    ['defended back to the bowler','cut straight to point','blocked into the off side','driven straight to cover'] :
+    ball.runs===6 ? ['lofted over long-on','pulled over deep square leg','swept over midwicket','launched straight down the ground'] :
+    ['clipped through midwicket','steered past point','driven through cover','worked towards fine leg','punched down the ground'])
   const s = applyBall(old,ball)
   ball.score = { runs:s.runs,wickets:s.wickets,legalBalls:s.legalBalls,overs:overs(s.legalBalls),
     runRate:Number(rate(s.runs,s.legalBalls)),overRuns:s.overRuns,target:s.target }
