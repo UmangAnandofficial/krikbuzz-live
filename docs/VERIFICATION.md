@@ -44,4 +44,4 @@ At sequence 67 the proxy returned a Qwen answer for the top scorer and refusals 
 - The first proxy test returned HTTP 403 during WebSocket upgrade because the environment proxy intercepted internal requests. The Compose proxy now sends internal service traffic directly. Both reported runs used this configuration.
 - Unknown players, unsupported scopes and ambiguous names are refused. Supported wording is intentionally bounded. The rule filter remains active when moderation inference times out. It can miss subtle abuse.
 - Both API processes use one local disk. The primary alone advances the match. Production latency and multi-host failover require separate testing.
-- Offline tests used Chromium mobile emulation. Microphone input and device notifications need physical-device verification. Wicket alerts currently require a connected tab.
+- Offline tests used Chromium mobile emulation. Microphone input and device notifications need physical-device verification. Chromium accepted a test PushEvent with the match tab closed. External provider delivery to a physical device still needs testing.

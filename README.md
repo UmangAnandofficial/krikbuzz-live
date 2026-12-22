@@ -30,7 +30,7 @@ Open [the local match](http://localhost:3080/), [Swagger](http://localhost:3080/
 | M6 · AI | Ask “Who is the top scorer?” and compare with the scorecard at the cited sequence. Try “How many sixes has Messi hit?” for a refusal. The model runs asynchronously with constrained wording and factual fallbacks. |
 | M7 · UX | Keyboard-accessible dialogs, labelled controls, loading and empty states. Chromium coverage from 320 to 1366 pixels. |
 | G1 and G2 | Compose runs two API processes with Redis on one host. End-of-innings summaries contain three verified lines with AI-selected ordering when available. |
-| Bonus | Offline reload after the first successful online visit. Voice requires a supported microphone and browser. Wicket alerts require a connected tab. Closed-app push is pending. |
+| Bonus | Offline reload after the first successful online visit. Voice requires a supported microphone and browser. Fans can enable [30 minutes of background wicket alerts](docs/DEPLOYMENT.md#background-wicket-alerts) on a supported device. In-tab alerts are also available. |
 
 [Reconnect screenshot](docs/screenshots/reconnect.png) · [Mobile](docs/screenshots/mobile.png) · [Desktop](docs/screenshots/desktop.png) · [Postman collection](docs/Krikbuzz.postman_collection.json)
 

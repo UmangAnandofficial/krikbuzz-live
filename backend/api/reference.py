@@ -58,7 +58,32 @@ message = dict(
 )
 rank = dict(rank=1, userId=7, name="Anya", points=10, played=1, correct=1)
 # Endpoint name, section, explanation, sample body, sample response, extra errors.
+subscription = dict(
+    endpoint="https://fcm.googleapis.com/fcm/send/replace-with-device-endpoint",
+    keys=dict(p256dh="browser-public-key", auth="device-secret"),
+)
 operations = {
+    "push_config": (
+        "Wicket alerts",
+        "Read the VAPID public key and alert duration. An empty key means in-tab alerts only.",
+        None,
+        dict(enabled=True, publicKey="base64url-public-key", durationMs=1800000),
+        [],
+    ),
+    "subscribe": (
+        "Wicket alerts",
+        "Opt this browser into the next 30 minutes of wickets. Send PushSubscription.toJSON().",
+        subscription,
+        dict(expiresAt=1781001800000),
+        [409, 429, 503],
+    ),
+    "unsubscribe": (
+        "Wicket alerts",
+        "Stop this device using its endpoint and auth secret. Works after sign-out.",
+        subscription,
+        dict(ok=True),
+        [],
+    ),
     "health": ("Matches", "Check service availability.", None, dict(status="ok"), []),
     "matches": ("Matches", "List matches and the next open over.", None, dict(matches=[game]), []),
     "snapshot": (
@@ -143,6 +168,7 @@ operations = {
     ),
 }
 errors = {
+    503: "Background alerts are unavailable. Use in-tab alerts instead.",
     400: "Invalid request.",
     401: "Sign in to continue.",
     403: "Only admins can simulate a ball.",
@@ -206,6 +232,8 @@ def install(app: FastAPI):
                             422: "Please use a different display name.",
                         }
                     )
+                if name == "subscribe":
+                    messages[409] = "Subscription changed. Reset notifications in this browser."
                 if name == "login":
                     messages[401] = "The email or password is incorrect."
                 for code in sorted(codes):

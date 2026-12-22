@@ -25,6 +25,9 @@ Send JSON with `Content-Type: application/json`. Authenticated routes use `Autho
 | POST /api/matches/:id/chat | Authenticated `{text}`, up to 280 characters. Status 201, 422 for abuse or 429 for exceeding five messages in ten seconds. |
 | GET /api/matches/:id/chat | Latest 60 saved messages. |
 | POST /api/matches/:id/ask | `{question}` → `{answer,seq,source}`. Try “Who is the top scorer?” or “What happened on the last ball?” |
+| GET /api/matches/:id/push | Background availability, VAPID public key, and opt-in duration in milliseconds. |
+| POST /api/matches/:id/push/subscribe | Fan token plus the browser's PushSubscription JSON. Returns the expiration timestamp in milliseconds. Disabled servers return 503. |
+| POST /api/matches/:id/push/unsubscribe | The same subscription JSON revokes alerts on this device, including after logout. Returns `{"ok":true}` without disclosing membership. |
 | POST /api/matches/:id/simulate | Admin-only extra delivery. Anonymous callers get 401 and fans get 403. |
 
 Connect with `ws://localhost:3000/ws?matchId=demo&since=42` after the stream has reached 42. Use `wss` on HTTPS. Omit since or use zero for all history. Advance the cursor **only** on type `ball`. Other events are `chat`, `leaderboard`, `commentary` and `summary`. Each ball includes its match ID, seq, server timestamp in milliseconds, innings, over, ball, batter, bowler, runs, extra, legal flag, wicket flag, score, commentary and end flags.

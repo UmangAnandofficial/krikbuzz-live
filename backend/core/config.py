@@ -23,3 +23,5 @@ class Settings:
     admin_email: str | None = os.getenv("ADMIN_EMAIL")
     admin_password: str | None = os.getenv("ADMIN_PASSWORD")
     interval_ms: int = 2550
+    push_contact: str = os.getenv("PUSH_CONTACT", "")
+    site_address: str = os.getenv("SITE_ADDRESS", "")

@@ -272,6 +272,63 @@
           }
         }
       ]
+    },
+    {
+      "name": "Wicket alerts",
+      "item": [
+        {
+          "name": "Push Config",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/matches/demo/push",
+            "description": "Read the VAPID public key and alert duration. An empty key means in-tab alerts only."
+          }
+        },
+        {
+          "name": "Subscribe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/matches/demo/push/subscribe",
+            "description": "Opt this browser into the next 30 minutes of wickets. Send PushSubscription.toJSON().",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"https://fcm.googleapis.com/fcm/send/replace-with-device-endpoint\",\n  \"keys\": {\n    \"p256dh\": \"browser-public-key\",\n    \"auth\": \"device-secret\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unsubscribe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/matches/demo/push/unsubscribe",
+            "description": "Stop this device using its endpoint and auth secret. Works after sign-out.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"https://fcm.googleapis.com/fcm/send/replace-with-device-endpoint\",\n  \"keys\": {\n    \"p256dh\": \"browser-public-key\",\n    \"auth\": \"device-secret\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

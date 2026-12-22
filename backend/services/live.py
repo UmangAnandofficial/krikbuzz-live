@@ -12,11 +12,12 @@ log = logging.getLogger(__name__)
 
 
 class LiveMatch:
-    def __init__(self, settings, store, hub, ai):
+    def __init__(self, settings, store, hub, ai, push):
         self.settings = settings
         self.store = store
         self.hub = hub
         self.ai = ai
+        self.push = push
         self.tasks = set()
         self.tick_lock = asyncio.Lock()
 
@@ -83,6 +84,8 @@ class LiveMatch:
             b, s = result
             await self.hub.emit(b)
             self.spawn(self._describe(b))
+            if b["wicket"] and self.push.public_key:
+                self.spawn(self.push.notify(b))
             if b["overEnd"]:
                 await self.leaderboard()
             if b["inningsEnd"]:

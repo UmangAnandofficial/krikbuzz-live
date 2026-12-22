@@ -126,7 +126,7 @@ export function useMatch() {
             if (
               e.wicket &&
               e.seq > initial.seq &&
-              local('wickets') &&
+              local('wickets') === true &&
               'Notification' in window &&
               Notification.permission === 'granted'
             ) {

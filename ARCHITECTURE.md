@@ -65,3 +65,9 @@ SQLite keeps the single-host demo inexpensive. The two API processes share one v
 At 100,000 fans a 500-byte event represents about 50 MB outbound per broadcast before framing, TLS and extra events. Measure socket memory, broadcast duration, slow consumers and reconnect backlog. For multiple machines move data to a transactional shared database, elect a simulator with fencing, publish from a transactional outbox, and separate inference from socket servers. Load-test again before making capacity claims.
 
 [Deployment](docs/DEPLOYMENT.md) · [Scoring rules and operational notes](docs/ARCHITECTURE.md) · [API reference](docs/API.md)
+
+## Wicket notifications
+
+Only the process that commits a wicket starts a [Web Push job](backend/services/push.py). Redis subscribers and replay clients never enqueue another notification. Each registration stores the current sequence as its lower bound and expires in 30 minutes. Fans can register four devices. Device credentials enable opt-out after logout. The [service worker](frontend/src/sw.js) uses the delivery ID as its notification tag. Background mode suppresses the in-tab sender.
+
+Both API instances share one VAPID identity. Web Push payloads are encrypted for the browser. Only known HTTPS provider endpoints are accepted and redirects are disabled. Sends run outside the score transaction with bounded concurrency, per-request timeouts and a 15-second batch deadline. HTTP 404 and 410 retire stale subscriptions. Jobs are best effort. A restart may lose an in-flight notification, while the committed delivery remains available for replay.

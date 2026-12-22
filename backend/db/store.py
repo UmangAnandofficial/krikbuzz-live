@@ -287,6 +287,65 @@ class Store:
             )
 
     @query
+    def push_identity(self, candidate):
+        with self._atomic():
+            self.db.execute("INSERT OR IGNORE INTO push_identity VALUES(1,?)", (candidate,))
+            return self._one("SELECT privateKey FROM push_identity WHERE id=1")["privateKey"]
+
+    @query
+    def subscribe(self, uid, endpoint, keys, duration):
+        with self._atomic():
+            stamp = now_ms()
+            self.db.execute("DELETE FROM wicket_alerts WHERE expires<=?", (stamp,))
+            count = self._one(
+                "SELECT count(*) AS n FROM wicket_alerts WHERE matchId=? AND userId=? AND endpoint<>?",
+                MATCH,
+                uid,
+                endpoint,
+            )
+            if count["n"] >= 4:
+                raise Problem(429, "Turn off alerts on another device first.")
+            expires = stamp + duration
+            row = self.db.execute(
+                """INSERT INTO wicket_alerts VALUES (?,?,?,?,?,?,?)
+                   ON CONFLICT(matchId,endpoint) DO UPDATE SET
+                     userId=excluded.userId, afterSeq=excluded.afterSeq, expires=excluded.expires
+                   WHERE auth=excluded.auth AND p256dh=excluded.p256dh""",
+                (
+                    MATCH,
+                    endpoint,
+                    uid,
+                    keys["p256dh"],
+                    keys["auth"],
+                    self._current()["seq"],
+                    expires,
+                ),
+            )
+            if row.rowcount != 1:
+                raise Problem(409, "Subscription changed. Reset notifications in this browser.")
+            return expires
+
+    @query
+    def subscribers(self, seq):
+        stamp = now_ms()
+        self.db.execute("DELETE FROM wicket_alerts WHERE expires<=?", (stamp,))
+        return self._many(
+            """SELECT endpoint,auth,p256dh,expires FROM wicket_alerts
+               WHERE matchId=? AND afterSeq<? AND expires>?""",
+            MATCH,
+            seq,
+            stamp,
+        )
+
+    @query
+    def unsubscribe(self, endpoint, auth):
+        # Possession of the browser subscription secret allows opt-out even after logout.
+        self.db.execute(
+            "DELETE FROM wicket_alerts WHERE matchId=? AND endpoint=? AND auth=?",
+            (MATCH, endpoint, auth),
+        )
+
+    @query
     def create_user(self, email, name, hashed, role):
         row = self._one(
             """INSERT OR IGNORE INTO users(email,name,hash,role) VALUES(?,?,?,?)

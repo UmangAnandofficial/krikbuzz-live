@@ -17,6 +17,7 @@ from .services.ai import Assistant
 from .services.auth import Auth
 from .services.hub import Hub
 from .services.live import LiveMatch
+from .services.push import WicketPush
 
 
 def create_app(settings: Settings | None = None):
@@ -30,14 +31,17 @@ def create_app(settings: Settings | None = None):
         runtime.auth = Auth(runtime.store)
         runtime.ai = Assistant()
         runtime.hub = Hub(runtime.store, config.channel)
-        runtime.live = LiveMatch(config, runtime.store, runtime.hub, runtime.ai)
+        runtime.push = WicketPush(runtime.store)
+        runtime.live = LiveMatch(config, runtime.store, runtime.hub, runtime.ai, runtime.push)
         try:
             await runtime.auth.provision(config.admin_email, config.admin_password)
+            await runtime.push.start(config)
             await runtime.hub.start(config.redis_url)
             runtime.live.start()
             yield
         finally:
             await runtime.live.close()
+            await runtime.push.close()
             await runtime.hub.close()
             await runtime.ai.close()
             await runtime.store.close()

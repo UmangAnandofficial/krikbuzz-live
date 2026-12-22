@@ -24,3 +24,13 @@ CREATE TABLE IF NOT EXISTS chat (
   id INTEGER PRIMARY KEY, matchId TEXT REFERENCES matches, userId INTEGER REFERENCES users,
   name TEXT, text TEXT, timestamp INTEGER);
 CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, times TEXT);
+
+-- Both API instances serve the same browser-facing application key.
+CREATE TABLE IF NOT EXISTS push_identity (
+  id INTEGER PRIMARY KEY CHECK(id=1), privateKey BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS wicket_alerts (
+  matchId TEXT REFERENCES matches, endpoint TEXT NOT NULL, userId INTEGER REFERENCES users,
+  p256dh TEXT NOT NULL, auth TEXT NOT NULL, afterSeq INTEGER NOT NULL, expires INTEGER NOT NULL,
+  PRIMARY KEY(matchId,endpoint));
+CREATE INDEX IF NOT EXISTS alerts_by_fan ON wicket_alerts(matchId,userId);
+CREATE INDEX IF NOT EXISTS alert_expiry ON wicket_alerts(expires);

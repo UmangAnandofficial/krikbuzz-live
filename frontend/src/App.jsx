@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   Bell,
   BellRing,
@@ -11,6 +11,7 @@ import {
   Target,
   WifiOff,
 } from 'lucide-react'
+import { currentAlerts } from './services/alerts'
 import { local } from './services/api'
 import { useMatch } from './hooks/useMatch'
 import { Avatar } from './components/Common'
@@ -26,7 +27,23 @@ import { Hero } from './components/Hero'
 import { MatchPanel } from './components/MatchPanel'
 export default function App() {
   const [session, change] = useState(() => local('session'))
-  const [alerts, update] = useState(() => local('wickets'))
+  const [alerts, update] = useState(currentAlerts)
+  useEffect(() => {
+    const refresh = () => update(currentAlerts())
+    const changed = (event) => {
+      if (event.key === 'wickets') refresh()
+    }
+    const timer = alerts?.expiresAt
+      ? setTimeout(refresh, Math.max(0, alerts.expiresAt - Date.now()) + 50)
+      : null
+    window.addEventListener('storage', changed)
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('storage', changed)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [alerts])
   const [modal, open] = useState(null)
   const { data, status, retry, recap, dismiss } = useMatch()
   const save = (s) => {
@@ -80,7 +97,12 @@ export default function App() {
             </button>
           </nav>
           <div className="actions">
-            <button className="icon bell" aria-label="Wicket alerts" onClick={() => open('alerts')}>
+            <button
+              className="icon bell"
+              aria-pressed={!!alerts}
+              aria-label="Wicket alerts"
+              onClick={() => open('alerts')}
+            >
               {alerts ? <BellRing className="green" size={21} /> : <Bell size={21} />}
             </button>
             {session ? (
@@ -130,7 +152,7 @@ export default function App() {
       {modal === 'login' && <Login {...{ session, save, close }} />}
       {modal === 'leaders' && <Leaders rows={data?.leaderboard || []} {...{ session, close }} />}
       {modal === 'rules' && <Rules close={close} />}
-      {modal === 'alerts' && <Alerts on={alerts} {...{ update, close }} />}
+      {modal === 'alerts' && <Alerts on={alerts} {...common} {...{ update, close }} />}
       {modal === 'ask' && <Ask close={close} />}
     </>
   )

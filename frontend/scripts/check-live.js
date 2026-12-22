@@ -30,7 +30,7 @@ for (const path of [
   assert.ok((await response.text()).trim().length > 0, path + ' returned an empty body')
 }
 const spec = await json('/openapi.json')
-assert.equal(Object.values(spec.paths).flatMap(Object.keys).length, 14)
+assert.equal(Object.values(spec.paths).flatMap(Object.keys).length, 17)
 await check(demo + '/simulate', {}, 401)
 const state = await json(demo + '/state')
 assert.equal(state.ai, 'Qwen2.5-0.5B', 'Wait for the model worker to finish loading')

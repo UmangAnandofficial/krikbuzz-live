@@ -3,8 +3,9 @@ from fastapi.responses import StreamingResponse
 
 from ..db.store import MATCH, Problem, encode
 from ..services.facts import abusive
+from ..services.push import DURATION_MS, validate_subscription
 from .auth import Fan
-from .schemas import Chat, Prediction, Question
+from .schemas import Chat, Prediction, Question, Subscription
 
 
 async def require_match(match_id: str):
@@ -111,6 +112,30 @@ async def simulate(request: Request, user: Fan):
     if user["role"] != "admin":
         raise Problem(403, "Only admins can simulate a ball.")
     return {"ball": await request.app.state.live.tick()}
+
+
+@match.get("/push")
+async def push_config(request: Request):
+    key = request.app.state.push.public_key
+    return dict(enabled=bool(key), publicKey=key, durationMs=DURATION_MS)
+
+
+@match.post("/push/subscribe")
+async def subscribe(request: Request, user: Fan, data: Subscription):
+    runtime = request.app.state
+    if not runtime.push.public_key:
+        raise Problem(503, "Background alerts are unavailable. Use in-tab alerts instead.")
+    await runtime.store.limit(f"push:{user['id']}", 8, 60_000)
+    keys = data.keys.model_dump()
+    validate_subscription(data.endpoint, keys)
+    expires = await runtime.store.subscribe(user["id"], data.endpoint, keys, DURATION_MS)
+    return {"expiresAt": expires}
+
+
+@match.post("/push/unsubscribe")
+async def unsubscribe(request: Request, data: Subscription):
+    await request.app.state.store.unsubscribe(data.endpoint, data.keys.auth)
+    return {"ok": True}
 
 
 router.include_router(match)

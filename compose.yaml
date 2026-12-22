@@ -21,6 +21,8 @@ x-runtime: &runtime
     - no-new-privileges:true
   environment: &runtime-env
     REDIS_URL: redis://redis:6379/0
+    PUSH_CONTACT: ${PUSH_CONTACT:-}
+    SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     # The only way to reach either service from the Internet is through Caddy.
     FORWARDED_ALLOW_IPS: "*"
 

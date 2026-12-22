@@ -29,3 +29,13 @@ class Chat(CleanText):
 
 class Question(CleanText):
     question: str = Field(min_length=1, max_length=220)
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(pattern=r"^[A-Za-z0-9_-]{87}=?$")
+    auth: str = Field(pattern=r"^[A-Za-z0-9_-]{22}(==)?$")
+
+
+class Subscription(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2048)
+    keys: PushKeys

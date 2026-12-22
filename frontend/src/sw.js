@@ -33,3 +33,42 @@ self.addEventListener('fetch', (e) => {
     })
   )
 })
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return
+  let wicket
+  try {
+    wicket = event.data.json()
+  } catch {
+    return
+  }
+  if (
+    wicket?.type !== 'wicket' ||
+    !Number.isSafeInteger(wicket.seq) ||
+    wicket.seq < 1 ||
+    typeof wicket.title !== 'string' ||
+    typeof wicket.body !== 'string'
+  )
+    return
+  event.waitUntil(
+    self.registration.showNotification(wicket.title, {
+      body: wicket.body,
+      icon: '/icon-192.png',
+      tag: 'ball-' + wicket.seq,
+      timestamp: wicket.timestamp,
+      renotify: false,
+    })
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const match = windows.find((client) => new URL(client.url).pathname === '/')
+      if (match) return match.focus()
+      return self.clients.openWindow('/')
+    })()
+  )
+})
