@@ -1,0 +1,14 @@
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	request_body {
+		max_size 8KB
+	}
+	reverse_proxy primary:3000 secondary:3000 {
+		lb_policy round_robin
+		health_uri /api/health
+		health_interval 5s
+		health_timeout 2s
+		fail_duration 5s
+		lb_try_duration 1s
+	}
+}

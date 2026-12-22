@@ -1,0 +1,87 @@
+# Both API instances live on the same host. Only Caddy publishes ports.
+x-runtime: &runtime
+  image: krikbuzz:local
+  init: true
+  restart: unless-stopped
+  volumes:
+    - scores:/data
+    - weights:/weights:ro
+  depends_on:
+    redis:
+      condition: service_healthy
+    model:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:3000/api/health', timeout=3).read()"]
+    interval: 15s
+    timeout: 5s
+    start_period: 15s
+    retries: 4
+  security_opt:
+    - no-new-privileges:true
+  environment: &runtime-env
+    REDIS_URL: redis://redis:6379/0
+    # The only way to reach either service from the Internet is through Caddy.
+    FORWARDED_ALLOW_IPS: "*"
+
+services:
+  model:
+    image: krikbuzz:local
+    build:
+      context: .
+      args:
+        UI_SOURCE: ${UI_SOURCE:-ui}
+    command: ["python", "-m", "backend.scripts.model"]
+    volumes:
+      - weights:/weights
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  primary:
+    <<: *runtime
+    environment:
+      <<: *runtime-env
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+  secondary:
+    <<: *runtime
+    environment:
+      <<: *runtime-env
+      SIMULATOR: "off"
+    depends_on:
+      primary:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      model:
+        condition: service_completed_successfully
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      NO_PROXY: primary,secondary,redis,localhost,127.0.0.1,::1
+    ports:
+      - "${HTTP_BIND:-127.0.0.1:3080}:80"
+      - "${HTTPS_BIND:-127.0.0.1:3443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    depends_on:
+      primary:
+        condition: service_healthy
+      secondary:
+        condition: service_healthy
+
+volumes:
+  scores:
+  weights:
+  certificates:
+  caddy_config:

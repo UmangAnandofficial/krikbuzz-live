@@ -11,6 +11,7 @@ const get = async (path) => {
 }
 const { seq } = await get('state')
 const timings = []
+const timestamps = new Map()
 const sockets = []
 let last = seq
 const timeout = setTimeout(
@@ -35,7 +36,12 @@ function consume(index, since, n, live) {
         if (b.type !== 'ball' || cur >= since + n) return
         assert.equal(b.seq, cur + 1, 'gap or duplicate on connection ' + index)
         last = cur = b.seq
-        if (live) timings.push(Date.now() - b.timestamp)
+        if (live) {
+          timings.push(Date.now() - b.timestamp)
+          if (!timestamps.has(b.seq)) timestamps.set(b.seq, b.timestamp)
+          assert.equal(timestamps.get(b.seq), b.timestamp, 'clients disagree on delivery')
+          assert.ok(b.commentary?.trim(), 'delivery without initial commentary')
+        }
         if (cur === since + n) {
           ws.close()
           resolve()
@@ -49,6 +55,10 @@ function consume(index, since, n, live) {
 try {
   await Promise.all(Array.from({ length: clients }, (_, i) => consume(i, seq, count, true)))
   timings.sort((a, b) => a - b)
+  const intervals = [...timestamps.values()]
+    .slice(1)
+    .map((stamp, i) => stamp - timestamps.get(seq + i + 1))
+  const maxIntervalMs = Math.max(0, ...intervals)
   const start = last - Math.min(4, count)
   const { balls } = await get('balls?since=' + start)
   assert.deepEqual(
@@ -61,8 +71,9 @@ try {
     JSON.stringify(
       {
         clients,
-        servers: second === origin ? 1 : 2,
+        origins: second === origin ? 1 : 2,
         ballsPerClient: count,
+        maxIntervalMs,
         received: timings.length,
         ordered: true,
         restReplay: balls.length,
@@ -75,6 +86,7 @@ try {
     )
   )
   assert.equal(timings.length, count * clients)
+  assert.ok(maxIntervalMs <= 3000, 'A delivery took longer than 3 seconds')
   assert.ok(
     timings[0] >= -5 && timings.at(-1) < 1000,
     'Missed latency target. Check server/client clock sync.'

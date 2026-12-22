@@ -7,7 +7,8 @@
     "build": "vite build && node scripts/offline.js",
     "test": "playwright test",
     "load": "node scripts/load.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "check:live": "node scripts/check-live.js"
   },
   "type": "module",
   "engines": {

@@ -245,7 +245,7 @@ def install(app: FastAPI):
 
     @app.get("/ws-demo", include_in_schema=False)
     def playground():
-        return FileResponse(ROOT / "frontend/public/playground.html")
+        return FileResponse(ROOT / "frontend/dist/playground.html")
 
     @app.get("/postman.json", include_in_schema=False)
     def collection():
