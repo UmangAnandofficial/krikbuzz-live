@@ -125,13 +125,9 @@ class Assistant:
             "bowler": "Bowling figures",
             "boundaries": "Boundaries and extras",
         }
-        intent = await self.generate(
-            "Which statistic does this question ask for? " + json.dumps(question),
-            [list(labels.values())],
-            timeout=2.5,
-        )
-        key = next((key for key in options if labels[key] == intent), next(iter(options)))
-        fact = options[key]
+        # Only one verified fact can be in scope. Spend the inference budget
+        # on its wording, never on re-selecting the subject or recalculating stats.
+        key, fact = next(iter(options.items()))
         variants = [fact, labels[key] + " — " + fact, "Scorecard — " + fact]
         line = await self.generate(
             "Answer only from the cricket fact. Question: " + question + " Fact: " + fact,
