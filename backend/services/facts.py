@@ -69,7 +69,7 @@ def highlight_parts(s: dict) -> list[list[str]]:
     duration = overs(s["legalBalls"])
     total = [
         f"{team} finished on {score} in {duration} overs.",
-        f"{team} posted {score} at {rate(s['runs'], s['legalBalls'])} runs per over."
+        f"{team} {score}, run rate {rate(s['runs'], s['legalBalls'])}."
         if s["legalBalls"]
         else f"{team} reached {score} without facing a legal delivery.",
     ]
@@ -77,7 +77,7 @@ def highlight_parts(s: dict) -> list[list[str]]:
         name, runs, balls = leader["name"], leader["runs"], leader["balls"]
         top = [
             f"{name} led with {runs} off {balls}.",
-            f"{name} made {runs} from {count(balls, 'ball')}, including {count(leader['fours'], 'four')} and {count(leader['sixes'], 'six')}.",
+            f"{name} top-scored with {runs} off {balls}.",
         ]
     else:
         top = ["No legal ball was faced.", "The extras alone settled the chase."]
@@ -89,7 +89,7 @@ def highlight_parts(s: dict) -> list[list[str]]:
         finish = [s["result"] + ".", f"{s['result']}. {boundary_line}"]
     else:
         finish = [
-            f"{bounds} {'boundary' if bounds == 1 else 'boundaries'} and {count(s['extras'], 'extra')} in the innings.",
+            f"{bounds} {'boundary' if bounds == 1 else 'boundaries'} and {count(s['extras'], 'extra')}.",
             f"{boundary_line} The target is {s['runs'] + 1}.",
         ]
     return [total, top, finish]

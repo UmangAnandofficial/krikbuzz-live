@@ -146,10 +146,9 @@ class Assistant:
         parts = [
             [line + (" |" if i < 2 else "") for line in group] for i, group in enumerate(choices)
         ]
+        # Supply each fact once. The grammar already contains all valid phrasings.
         text = await self.generate(
-            "Write three short cricket highlights: innings total, leading batter, and finish. "
-            "Separate them with |. Use only the following scorecard facts: "
-            + " ".join(line for group in choices for line in group),
+            "Three highlights separated by |. " + " ".join(group[0] for group in choices),
             parts,
             temperature=0.7,
             timeout=9,
