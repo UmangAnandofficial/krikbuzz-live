@@ -1479,3 +1479,77 @@ p[role='alert'] {
       linear-gradient(90deg, #052128ef 0%, #052128cc 55%, #05212810);
   }
 }
+
+.recap {
+  margin-top: 14px;
+  border-color: #b7dfcf;
+  background: linear-gradient(105deg, #eafaf1, #fff);
+  color: #15493c;
+  padding: 10px clamp(12px, 2vw, 24px) 14px;
+}
+.recapHeading,
+.recap summary,
+.recap li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.recapHeading h2 {
+  font-size: 16px;
+}
+.recapHeading button {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.recapHeading button:hover {
+  background: #d7eee4;
+}
+.recap p {
+  font-weight: 600;
+  font-size: clamp(12px, 3.5vw, 14px);
+}
+.recap summary {
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+  margin-top: 8px;
+  color: #066744;
+  font-size: 13px;
+  font-weight: 600;
+}
+.recap summary::-webkit-details-marker {
+  display: none;
+}
+.recap details[open] summary svg {
+  transform: rotate(180deg);
+}
+.recap small {
+  color: #426259;
+  font-variant-numeric: tabular-nums;
+}
+.recap details > small {
+  display: block;
+  margin: 10px 0;
+}
+.recap ol {
+  padding: 0;
+  max-height: 256px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.recap li {
+  font-size: 13px;
+  border-top: 1px solid #d3eae1;
+  padding: 8px 0;
+  gap: clamp(5px, 1.6vw, 16px);
+}
+.recap li b {
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 12px;
+}
+.recap li small {
+  min-width: 5ch;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { applyBall } from '../utils/cricket'
+import { addMissed, startRecap } from '../utils/recap'
 import { api, match, local } from '../services/api'
 function receive(m, e) {
   switch (e.type) {
@@ -38,6 +39,7 @@ function receive(m, e) {
 export function useMatch() {
   const [data, setData] = useState(() => local('score-v1'))
   const [status, setStatus] = useState('Connecting')
+  const [recap, setRecap] = useState(null)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true,
@@ -45,6 +47,9 @@ export function useMatch() {
       timer,
       failures = 0,
       stale,
+      connecting = false,
+      resuming = !navigator.onLine || attempt > 0,
+      missed,
       current = local('score-v1')
     function commit(d) {
       if (!active) return
@@ -60,14 +65,19 @@ export function useMatch() {
       timer = setTimeout(connect, Math.min(8000, 450 * 2 ** failures++))
     }
     async function connect() {
-      if (!active || !navigator.onLine) return retry()
+      if (!active || connecting) return
+      if (!navigator.onLine) return retry()
+      connecting = true
       try {
         const initial = await api(match + '/state')
         if (!active) return
         // Reuse an existing cursor when this page reconnects. Only initialize
         // from a snapshot on first load, or after a database reset.
-        if (!current || !ws || current.seq > initial.seq) commit(initial)
-        else
+        if (!current || !resuming || current.seq > initial.seq) {
+          missed = null
+          commit(initial)
+        } else {
+          if (current.seq < initial.seq) missed ??= startRecap(current.seq)
           commit({
             ...current,
             ai: initial.ai,
@@ -76,6 +86,8 @@ export function useMatch() {
             last: initial.last,
             previous: initial.previous,
           })
+        }
+        resuming = true
         const url = new URL('/ws', location.href)
         url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
         url.searchParams.set('matchId', 'demo')
@@ -98,6 +110,18 @@ export function useMatch() {
             if (e.seq <= current.seq) return
             if (e.seq !== current.seq + 1) return socket.close()
             watchdog()
+            // Freeze the missed range at the snapshot taken on reconnect.
+            if (missed && e.seq <= initial.seq) {
+              addMissed(missed, e)
+              if (e.seq === initial.seq) {
+                setRecap(missed)
+                missed = null
+              } else if (missed.count % 64 !== 0) {
+                // Skip rendering intermediate frames of a long replay.
+                current = receive(current, e)
+                return
+              }
+            }
             if (e.seq >= initial.seq) setStatus('Live')
             if (
               e.wicket &&
@@ -122,9 +146,12 @@ export function useMatch() {
         socket.onerror = () => socket.close()
       } catch {
         retry()
+      } finally {
+        connecting = false
       }
     }
     const offline = () => {
+      resuming = true
       setStatus('Offline')
       ws?.close()
     }
@@ -146,5 +173,5 @@ export function useMatch() {
       removeEventListener('offline', offline)
     }
   }, [attempt])
-  return { data, status, retry: () => setAttempt((n) => n + 1) }
+  return { data, status, recap, dismiss: () => setRecap(null), retry: () => setAttempt((n) => n + 1) }
 }

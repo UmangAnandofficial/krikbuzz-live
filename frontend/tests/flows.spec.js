@@ -18,6 +18,7 @@ test('mobile sign-up, one pick, leaderboard, chat, abuse, Ask and logout', async
   await btn(page, 'Ranks').click()
   await expect(page.getByRole('dialog')).toContainText('Kiran')
   await page.keyboard.press('Escape')
+  await expect(btn(page, 'Ranks')).toBeFocused()
   await btn(page, 'Chat').click()
   await page.getByLabel('Chat message').fill('What a game!')
   await btn(page, 'Send message').click()
@@ -71,6 +72,7 @@ test('a live phone resumes from its last cursor, including all missed balls', as
   page,
   context,
 }) => {
+  await page.setViewportSize({ width: 360, height: 820 })
   const requests = []
   page.on('websocket', (ws) => requests.push(new URL(ws.url()).searchParams.get('since')))
   await page.goto('/')
@@ -86,8 +88,37 @@ test('a live phone resumes from its last cursor, including all missed balls', as
   await context.setOffline(false)
   await expect.poll(cursor, { timeout: 9000 }).toBeGreaterThanOrEqual(saved + 2)
   expect(requests.slice(1)).toContain(String(saved))
+  const recap = page.getByRole('region', { name: 'While you were away' })
+  await expect(recap).toBeVisible()
+  await recap.locator('summary').click()
+  const seqs = (await recap.locator('li small').allTextContents()).map((s) => Number(s.substring(1)))
+  expect(seqs.length).toBeGreaterThanOrEqual(2)
+  expect(seqs).toEqual(seqs.map((_, i) => saved + i + 1))
+  const response = await page.request.get('/api/matches/demo/balls?since=' + saved)
+  const replay = (await response.json()).balls.slice(0, seqs.length)
+  const runs = replay.reduce((n, b) => n + b.runs, 0)
+  const wickets = replay.filter((b) => b.wicket).length
+  await expect(recap.getByRole('status')).toContainText(seqs.length + ' deliveries · ' + runs + ' run')
+  await expect(recap.getByRole('status')).toContainText('· ' + wickets + ' wicket')
+  await expect.poll(cursor, { timeout: 9000 }).toBeGreaterThan(seqs.at(-1))
+  await expect(recap.locator('li')).toHaveCount(seqs.length)
+  await btn(page, 'Dismiss recap').click()
+  await expect(recap).toHaveCount(0)
   const ids = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('score-v1')).balls.map((b) => b.seq)
   )
   for (let i = 1; i < ids.length; i++) expect(ids[i]).toBe(ids[i - 1] + 1)
+})
+
+test('keyboard can open Ask, submit an unknown player and return focus', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.livePill')).toHaveText('Live')
+  await btn(page, 'Ask').focus()
+  await page.keyboard.press('Enter')
+  await page.getByLabel('Match question').fill('How many sixes has Messi hit?')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.answer')).toContainText('Outside match data')
+  await page.keyboard.press('Escape')
+  await expect(btn(page, 'Ask')).toBeFocused()
 })

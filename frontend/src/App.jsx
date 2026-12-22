@@ -21,13 +21,14 @@ import { Leaders } from './components/Leaders'
 import { Rules } from './components/Rules'
 import { Alerts } from './components/Alerts'
 import { Ask } from './components/Ask'
+import { Recap } from './components/Recap'
 import { Hero } from './components/Hero'
 import { MatchPanel } from './components/MatchPanel'
 export default function App() {
   const [session, change] = useState(() => local('session'))
   const [alerts, update] = useState(() => local('wickets'))
   const [modal, open] = useState(null)
-  const { data, status, retry } = useMatch()
+  const { data, status, retry, recap, dismiss } = useMatch()
   const save = (s) => {
     local('session', s)
     change(s)
@@ -111,6 +112,7 @@ export default function App() {
         ) : (
           <>
             <Hero data={data} status={status} />
+            {recap && status === 'Live' && <Recap key={recap.since} recap={recap} dismiss={dismiss} />}
             <div className="grid">
               <MatchPanel data={data} />
               <aside>
