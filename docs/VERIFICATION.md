@@ -28,6 +28,12 @@ SECOND_URL=http://localhost:3102 npm --prefix frontend run check:live -- http://
 SECOND_URL=http://localhost:3102 CLIENTS=100 BALLS=12 npm --prefix frontend run load -- http://localhost:3000
 ```
 
+## GitHub Actions with background push coverage
+
+[Run 51040589046](https://github.com/UmangAnandofficial/krikbuzz-live/actions/runs/51040589046) tested `d0a5a01` using full Chromium. It passed 138 Python tests, skipped the native model smoke test, passed all 14 Playwright tests and received 300/300 messages with a maximum local delay of 186 ms.
+
+The first run of the closed-tab check intermittently read an empty notification list. Waiting for activation alone also failed once in six local repetitions. The updated test waits for zero window clients and native notification acceptance before reading the saved title, body and delivery ID. It then passed eight consecutive local repetitions. Provider delivery and physical display on a phone remain unverified.
+
 ## Earlier GitHub Actions baseline
 
 [Run 50993784281](https://github.com/UmangAnandofficial/krikbuzz-live/actions/runs/50993784281) tested commit `b1e7377` on 22 December. The runner passed 128 backend tests and 8 Chromium tests. It skipped the optional native model smoke test. It then split 50 WebSockets between two FastAPI processes using Redis, with inference disabled. The clients received 300 of 300 deliveries in order. The p95 delay was 10 ms, the maximum was 15 ms, and the longest interval between deliveries was 2,617 ms. A reconnect received four historical deliveries followed by the next live one.

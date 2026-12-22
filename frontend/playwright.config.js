@@ -5,7 +5,6 @@ export default defineConfig({
   timeout: 35000,
   use: {
     baseURL: process.env.BASE_URL || 'http://localhost:3121',
-    // The minimal headless shell does not persist service-worker notifications.
     // Use Chromium's full headless browser on CI as well as in local tests.
     launchOptions: process.env.CHROMIUM
       ? { executablePath: process.env.CHROMIUM }

@@ -20,8 +20,44 @@ test('service worker displays a simulated browser push after the match tab close
   })
   await cdp.send('ServiceWorker.enable')
   await expect.poll(() => registrationId).toBeTruthy()
+  const worker = context.serviceWorkers().find((w) => w.url() === origin + '/sw.js')
+  // ready may resolve during activation. Wait until the worker owns the page,
+  // and after close, confirm that the browser has detached the final client.
+  await expect
+    .poll(() =>
+      worker.evaluate(async () => [
+        self.registration.active?.state,
+        (await self.clients.matchAll({ type: 'window' })).length,
+        Notification.permission,
+      ])
+    )
+    .toEqual(['activated', 1, 'granted'])
   await page.close()
+  await expect
+    .poll(() =>
+      worker.evaluate(
+        async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).length
+      )
+    )
+    .toBe(0)
   expect(context.pages().map((p) => p.url())).toEqual(['about:blank'])
+  // deliverPushMessage returns before waitUntil finishes. Observe the real browser
+  // promise before reading its notification store to avoid racing the first write.
+  await worker.evaluate(() => {
+    const show = self.registration.showNotification.bind(self.registration)
+    self.registration.showNotification = (...args) => {
+      const result = show(...args)
+      result.then(
+        () => {
+          self.notificationResult = 'accepted'
+        },
+        (error) => {
+          self.notificationResult = error.message
+        }
+      )
+      return result
+    }
+  })
   // Chromium injects a PushEvent at the browser boundary. No live provider is contacted.
   const data = {
     type: 'wicket',
@@ -35,7 +71,7 @@ test('service worker displays a simulated browser push after the match tab close
     registrationId,
     data: JSON.stringify(data),
   })
-  const worker = context.serviceWorkers().find((w) => w.url() === origin + '/sw.js')
+  await expect.poll(() => worker.evaluate(() => self.notificationResult)).toBe('accepted')
   await expect
     .poll(() =>
       worker.evaluate(async () => {

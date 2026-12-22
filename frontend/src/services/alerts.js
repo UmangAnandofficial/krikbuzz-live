@@ -15,7 +15,7 @@ export async function notificationWorker() {
     throw new Error('Allow notifications in browser settings to get wicket alerts.')
   }
   const registration = await navigator.serviceWorker.getRegistration()
-  if (!registration?.active)
+  if (registration?.active?.state !== 'activated')
     throw new Error('Notifications are not ready. Reload the installed app and try again.')
   return registration
 }
