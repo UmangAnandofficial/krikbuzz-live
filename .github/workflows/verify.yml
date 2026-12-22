@@ -40,7 +40,7 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps --no-shell chromium
           npm test
       - name: Split 50 WebSockets across two API processes
         env:
