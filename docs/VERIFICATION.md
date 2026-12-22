@@ -1,6 +1,6 @@
 # Verification evidence
 
-Tested 22 December on one Linux cloud computer with a two-core quota, Python 3.12, Node.js 24 and Chromium. These are local measurements. Repeat the [live check](DEPLOYMENT.md) against the deployed HTTPS origin before submitting it.
+The 22 December checks used a Linux cloud computer with a two-core quota, Python 3.12, Node.js 24 and Chromium. GitHub Actions independently tested a fresh checkout. Both measured traffic on a single host. Repeat the [live check](DEPLOYMENT.md) against the deployed HTTPS origin before submitting it.
 
 ## Automated checks
 
@@ -12,9 +12,13 @@ Tested 22 December on one Linux cloud computer with a two-core quota, Python 3.1
 | Build and lint | Vite production build, Ruff checks and formatting passed. Compose config and the Caddyfile validated. |
 | Manual browser recovery | Mobile Chromium reloaded offline at sequence 18,656. On reconnect it received 18,657–18,661. A six, a dot, a wide, a four and a single added 12 runs across four legal deliveries. [Screenshot](screenshots/reconnect.png). |
 
+## GitHub Actions
+
+[Run 50993784281](https://github.com/UmangAnandofficial/krikbuzz-live/actions/runs/50993784281) tested commit `b1e7377` on 22 December. The runner passed 128 backend tests and 8 Chromium tests. It skipped the optional native model smoke test. It then split 50 WebSockets between two FastAPI processes using Redis, with inference disabled. The clients received 300 of 300 deliveries in order. The p95 delay was 10 ms, the maximum was 15 ms, and the longest interval between deliveries was 2,617 ms. A reconnect received four historical deliveries followed by the next live one.
+
 ## Docker rehearsal with the model active
 
-The test used the built React assets, Caddy on localhost port 3080, Redis, two FastAPI containers with shared SQLite storage and Qwen2.5-0.5B in both containers. The two FastAPI logs confirmed an even socket split. The staging machine used the prebuilt UI Docker target and the model job verified previously downloaded weights. Public DNS, TLS, an uncached model download inside Docker and the GitHub Actions run remain unverified.
+The test used the built React assets, Caddy on localhost port 3080, Redis, two FastAPI containers with shared SQLite storage and Qwen2.5-0.5B in both containers. The two FastAPI logs confirmed an even socket split. The staging machine used the prebuilt UI Docker target and the model job verified previously downloaded weights. Public DNS, TLS and an uncached model download inside Docker remain unverified.
 
 | Sockets | Ball messages | Longest delivery interval | p95 delay | Maximum delay | Reconnect |
 | --- | ---: | ---: | ---: | ---: | --- |
