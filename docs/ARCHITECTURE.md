@@ -19,7 +19,7 @@ The phone opens a WebSocket with its last accepted sequence. The hub registers t
 - Passwords use salted scrypt. Seven-day bearer sessions store only token digests on the server. The browser stores the token locally. Log out on shared devices. Add trusted proxy settings, stronger session isolation and edge abuse controls for production use.
 - The first delivery, including an extra, locks an over. A unique key prevents repeated picks. Exact, adjacent and opposite buckets get 10, 3 and 0 points. The final partial over settles at its actual total and unplayed picks are void. The leaderboard shows up to 100 fans across the demo stream.
 - Chat allows five messages per authenticated account in a rolling ten-second window. An abuse filter and classifier run before persistence. On inference timeout the filter remains active. These controls can miss subtle abuse.
-- Ask uses a snapshot with a sequence number, supported stat queries and constrained model output. Only server-computed values can enter a returned answer. Unsupported questions get a refusal. At innings end the model orders three verified highlights.
+- Ask uses a snapshot with a sequence number, supported stat queries and constrained model output. Only server-computed values can enter a returned answer. Unsupported questions get a refusal. At innings end, the model phrases three highlights from validated score, batter and finish facts.
 - Voice input requires browser support and microphone permission. A browser can opt into in-tab notifications or, when configured, encrypted [background Web Push](DEPLOYMENT.md#background-wicket-alerts). Both require notification permission.
 
 ## Redis on two FastAPI instances

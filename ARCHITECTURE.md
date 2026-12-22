@@ -56,7 +56,7 @@ The [browser](frontend/src/hooks/useMatch.js) counts only contiguous ball events
 - Every ball has an immediate factual line. Qwen generates a constrained replacement on a separate process. The update reuses the same sequence. Missing commentary is retried when inference is idle.
 - [Query resolution](backend/services/questions.py) validates the requested stat, lineup, player and team. Unknown or ambiguous names and unsupported scopes produce a refusal. The server computes one eligible [fact](backend/services/facts.py) and checks output against allowed variants. The answer includes the snapshot sequence.
 - Chat has a rule filter and a constrained classifier. If the classifier times out, the rule filter is the remaining protection. Subtle abuse can get through.
-- Three deterministic highlights are available at innings end. The model selects which leads. The UI distinguishes AI ordering from the fallback.
+- Three scorecard lines appear immediately at innings end. The model generates one line per category (total, leading batter, finish) under a grammar built from that innings. The server validates each complete line before storing and broadcasting it. A background task checks for a pending latest summary when the model is idle. The UI labels the fallback separately.
 
 ## Capacity and trade-offs
 

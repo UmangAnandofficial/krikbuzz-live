@@ -170,3 +170,36 @@ def test_grounded_questions_and_highlights(client):
     for _ in range(10):
         tick(client, "W")
     assert len(client.get(BASE + "/state").json()["last"]["summary"]["lines"]) == 3
+
+
+def test_three_grounded_highlights_replace_fallback_and_survive_restart(config, monkeypatch):
+    from backend.services.facts import highlight_parts
+
+    with TestClient(create_app(config)) as c:
+        runtime = c.app.state
+        for _ in range(10):
+            tick(c, "W")
+        innings = c.portal.call(runtime.store.pending_summary)
+        assert innings["ended"]
+
+        async def invalid(*args, **kwargs):
+            return "Fake 999 | Outsider | No result"
+
+        monkeypatch.setattr(runtime.ai, "generate", invalid)
+        c.portal.call(runtime.live._summarize, innings)
+        assert c.get(BASE + "/state").json()["last"]["summary"]["source"] == "facts"
+
+        async def verified(prompt, parts, **kwargs):
+            return " ".join(group[-1] for group in parts)
+
+        monkeypatch.setattr(runtime.ai, "generate", verified)
+        with c.websocket_connect("/ws?matchId=demo&since=10") as ws:
+            c.portal.call(runtime.live._summarize, innings)
+            summary = ws.receive_json()["summary"]
+            assert summary == {
+                "source": "ai",
+                "lines": [group[-1] for group in highlight_parts(innings)],
+            }
+        assert c.portal.call(runtime.store.pending_summary) is None
+    with TestClient(create_app(config)) as c:
+        assert c.get(BASE + "/state").json()["last"]["summary"] == summary

@@ -9,7 +9,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from .facts import REFUSAL, abusive, answers, commentary_parts, highlights
+from .facts import REFUSAL, abusive, answers, commentary_parts, highlight_parts
 
 log = logging.getLogger(__name__)
 _model = None
@@ -40,7 +40,11 @@ def _complete(prompt, parts, temperature, deadline):
         + "<|im_end|>\n<|im_start|>assistant\n"
     )
     result = _model(
-        wrapped, grammar=grammar, temperature=temperature, max_tokens=76, stop=["<|im_end|>"]
+        wrapped,
+        grammar=grammar,
+        temperature=temperature,
+        max_tokens=110 if len(parts) == 3 else 76,
+        stop=["<|im_end|>"],
     )
     return result["choices"][0]["text"].strip()
 
@@ -137,13 +141,24 @@ class Assistant:
         return dict(answer=line or fact, source="ai" if line else "facts")
 
     async def summary(self, state):
-        lines = highlights(state)["lines"]
-        lead = await self.generate(
-            "Choose the most interesting innings highlight. " + " ".join(lines),
-            [["score", "batting", "finish"]],
-            0.3,
+        choices = highlight_parts(state)
+        # Constrain each line independently and recheck the complete text in generate().
+        parts = [
+            [line + (" |" if i < 2 else "") for line in group] for i, group in enumerate(choices)
+        ]
+        text = await self.generate(
+            "Write three short cricket highlights: innings total, leading batter, and finish. "
+            "Separate them with |. Use only the following scorecard facts: "
+            + " ".join(line for group in choices for line in group),
+            parts,
+            temperature=0.7,
+            timeout=9,
         )
-        order = {"batting": [1, 0, 2], "score": [0, 1, 2], "finish": [2, 0, 1]}.get(lead)
-        if order:
-            return dict(source="ai", lines=[lines[i] for i in order])
-        return None
+        if not text:
+            return None
+        lines = text.split(" | ")
+        if len(lines) != 3 or any(
+            line not in group for line, group in zip(lines, choices, strict=True)
+        ):
+            return None
+        return dict(source="ai", lines=lines)

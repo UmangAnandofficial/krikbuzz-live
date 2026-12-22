@@ -8,7 +8,7 @@ import pytest
 from backend.core.config import Settings
 from backend.core.cricket import deliver, fresh
 from backend.services.ai import Assistant
-from backend.services.facts import commentary_parts, highlights
+from backend.services.facts import commentary_parts, highlight_parts
 
 
 @pytest.mark.skipif(os.getenv("RUN_MODEL_TEST") != "yes", reason="Requires local model weights")
@@ -30,8 +30,12 @@ async def exercise_model():
         assert "Rohit Sharma (6 off 1)" in answer["answer"]
         assert await ai.moderate("Nice shot!")
         assert not await ai.moderate("You are a worthless pig")
+        for seq in range(2, 121):
+            _, state = deliver(state, seq, 1)
         result = await ai.summary(state)
         assert result["source"] == "ai"
-        assert sorted(result["lines"]) == sorted(highlights(state)["lines"])
+        assert len(result["lines"]) == 3
+        for line, variants in zip(result["lines"], highlight_parts(state), strict=True):
+            assert line in variants
     finally:
         await ai.close()

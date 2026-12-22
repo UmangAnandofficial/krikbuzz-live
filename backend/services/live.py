@@ -54,9 +54,17 @@ class LiveMatch:
             await asyncio.sleep(0.1)
 
     async def _recover(self):
+        next_summary_check = 0
+        clock = asyncio.get_running_loop().time
         while True:
             await asyncio.sleep(0.8)
             if self.ai.status == "Qwen2.5-0.5B" and not self.ai.pending:
+                # Recover the latest summary if the model was warming up or the job timed out.
+                if clock() >= next_summary_check:
+                    next_summary_check = clock() + 15
+                    state = await self.store.pending_summary()
+                    if state:
+                        await self._summarize(state)
                 pending = await self.store.pending()
                 if pending:
                     await self._describe(pending)

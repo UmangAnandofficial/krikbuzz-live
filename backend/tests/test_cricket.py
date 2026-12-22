@@ -37,3 +37,17 @@ def test_points_and_run_rate_match_react():
     assert [points("0-5", n) for n in [0, 5, 6, 10, 11, 36]] == [10, 10, 3, 3, 0, 0]
     assert [points("11+", n) for n in [4, 9, 20]] == [0, 3, 10]
     assert rate(19, 16) == "7.13"
+
+
+def test_winning_extra_does_not_promise_another_delivery():
+    from backend.services.facts import commentary_parts, highlight_parts
+
+    for extra in ("Nb", "Wd"):
+        event, state = deliver(fresh(2, target=1), 1, extra)
+        assert event["inningsEnd"]
+        assert "another" not in str(commentary_parts(event)).lower()
+        assert "again" not in str(commentary_parts(event)).lower()
+        score, batter, result = highlight_parts(state)
+        assert all("1/0" in line for line in score)
+        assert "No legal ball" in batter[0]
+        assert all("Australia win by 10 wickets" in line for line in result)

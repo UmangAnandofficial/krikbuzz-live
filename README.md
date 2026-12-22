@@ -29,7 +29,7 @@ Open [the local match](http://localhost:3080/), [Swagger](http://localhost:3080/
 | M5 · Chat | Test two signed-in sessions. Blocked abuse returns 422 and the sixth message within ten seconds returns 429. |
 | M6 · AI | Ask “Who is the top scorer?” and compare with the scorecard at the cited sequence. Try “How many sixes has Messi hit?” for a refusal. The model runs asynchronously with constrained wording and factual fallbacks. |
 | M7 · UX | Keyboard-accessible dialogs, labelled controls, loading and empty states. Chromium coverage from 320 to 1366 pixels. |
-| G1 and G2 | Compose runs two API processes with Redis on one host. End-of-innings summaries contain three verified lines with AI-selected ordering when available. |
+| G1 and G2 | Compose runs two API processes with Redis on one host. End-of-innings summaries contain three verified lines with AI-generated phrasing when available. |
 | Bonus | Offline reload after the first successful online visit. Voice requires a supported microphone and browser. Fans can enable [30 minutes of background wicket alerts](docs/DEPLOYMENT.md#background-wicket-alerts) on a supported device. In-tab alerts are also available. |
 
 [Reconnect screenshot](docs/screenshots/reconnect.png) · [Mobile](docs/screenshots/mobile.png) · [Desktop](docs/screenshots/desktop.png) · [Postman collection](docs/Krikbuzz.postman_collection.json)
@@ -40,7 +40,7 @@ Open [the local match](http://localhost:3080/), [Swagger](http://localhost:3080/
 | --- | --- | --- |
 | Design and implementation | OpenAI Codex assisted with system design, React UI, the Express-to-FastAPI migration, scoring, persistence, contracts, testing, documentation and deployment configuration. | See the commit history, automated tests and [test evidence](docs/VERIFICATION.md). |
 | Visual assets | The stadium artwork was generated using AI. | Local responsive layout checks and browser screenshots. |
-| Runtime features | Qwen2.5-0.5B Instruct runs on CPU via llama.cpp. It generates constrained commentary, phrases verified answers, classifies chat and selects the leading highlight. | Model smoke test, question-scope tests, moderation cases and live checks. |
+| Runtime features | Qwen2.5-0.5B Instruct runs on CPU via llama.cpp. It generates constrained commentary, phrases verified answers, classifies chat and generates three constrained highlights. | Model smoke test, question-scope tests, moderation cases and live checks. |
 
 The simulator and roster supply the cricket data. Unsupported questions are refused. Generated commentary and statistics can be inspected using the source and seq fields. Qwen weights are downloaded separately. No external cricket feed or hosted AI key is required.
 

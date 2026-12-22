@@ -17,6 +17,11 @@ def commentary_parts(b: dict) -> list[list[str]]:
             [f"{last} is {b['dismissal']}.", f"{b['bowler']} gets {last}, {b['dismissal']}."],
         ]
     if b["extra"]:
+        if b["inningsEnd"]:
+            return [
+                ["Wide." if b["extra"] == "Wd" else "No-ball."],
+                ["The extra seals the chase.", "That extra brings up the winning run."],
+            ]
         return [
             ["Wide." if b["extra"] == "Wd" else "No-ball."],
             [
@@ -56,20 +61,42 @@ def count(value: int, unit: str) -> str:
     return f"{value} {unit}{suffix}"
 
 
-def highlights(s: dict) -> dict:
+def highlight_parts(s: dict) -> list[list[str]]:
+    """One group per highlight. Every alternative uses completed innings data only."""
     leader = max(batters(s), key=lambda p: (p["runs"], -p["balls"]), default=None)
-    total = f"{TEAMS[s['team']]['name']} finished on {s['runs']}/{s['wickets']} in {overs(s['legalBalls'])} overs."
-    top = (
-        f"{leader['name']} led with {leader['runs']} off {leader['balls']}."
-        if leader
-        else "No legal ball was faced."
-    )
-    bounds = sum(p["fours"] + p["sixes"] for p in s["batting"])
-    finish = (
-        s["result"]
-        or f"{bounds} {'boundary' if bounds == 1 else 'boundaries'} and {count(s['extras'], 'extra')} in the innings."
-    )
-    return {"source": "facts", "lines": [total, top, finish]}
+    team = TEAMS[s["team"]]["name"]
+    score = f"{s['runs']}/{s['wickets']}"
+    duration = overs(s["legalBalls"])
+    total = [
+        f"{team} finished on {score} in {duration} overs.",
+        f"{team} posted {score} at {rate(s['runs'], s['legalBalls'])} runs per over."
+        if s["legalBalls"]
+        else f"{team} reached {score} without facing a legal delivery.",
+    ]
+    if leader:
+        name, runs, balls = leader["name"], leader["runs"], leader["balls"]
+        top = [
+            f"{name} led with {runs} off {balls}.",
+            f"{name} made {runs} from {count(balls, 'ball')}, including {count(leader['fours'], 'four')} and {count(leader['sixes'], 'six')}.",
+        ]
+    else:
+        top = ["No legal ball was faced.", "The extras alone settled the chase."]
+    fours = sum(p["fours"] for p in s["batting"])
+    sixes = sum(p["sixes"] for p in s["batting"])
+    bounds = fours + sixes
+    boundary_line = f"{team} hit {count(fours, 'four')} and {count(sixes, 'six')}."
+    if s["result"]:
+        finish = [s["result"] + ".", f"{s['result']}. {boundary_line}"]
+    else:
+        finish = [
+            f"{bounds} {'boundary' if bounds == 1 else 'boundaries'} and {count(s['extras'], 'extra')} in the innings.",
+            f"{boundary_line} The target is {s['runs'] + 1}.",
+        ]
+    return [total, top, finish]
+
+
+def highlights(s: dict) -> dict:
+    return {"source": "facts", "lines": [group[0] for group in highlight_parts(s)]}
 
 
 def answers(question: str, current: dict, first: dict | None, last: dict | None) -> dict[str, str]:

@@ -203,6 +203,16 @@ class Store:
         )
 
     @query
+    def pending_summary(self):
+        row = self._one(
+            "SELECT state,summary FROM innings WHERE matchId=? ORDER BY num DESC LIMIT 1",
+            MATCH,
+        )
+        if row and json.loads(row["summary"])["source"] == "facts":
+            return json.loads(row["state"])
+        return None
+
+    @query
     def save_summary(self, num, value):
         self.db.execute(
             "UPDATE innings SET summary=? WHERE matchId=? AND num=?", (encode(value), MATCH, num)
