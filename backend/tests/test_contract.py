@@ -203,3 +203,20 @@ def test_three_grounded_highlights_replace_fallback_and_survive_restart(config, 
         assert c.portal.call(runtime.store.pending_summary) is None
     with TestClient(create_app(config)) as c:
         assert c.get(BASE + "/state").json()["last"]["summary"] == summary
+
+
+def test_classifier_rejection_blocks_clean_keyword_message_before_save(client, monkeypatch):
+    h = register(client)
+    prompts = []
+
+    async def classifier(prompt, choices, **kwargs):
+        prompts.append(prompt)
+        assert choices == [["SAFE", "BLOCK"]]
+        return "BLOCK"
+
+    monkeypatch.setattr(client.app.state.ai, "generate", classifier)
+    message = "Nobody wants you here"
+    response = client.post(BASE + "/chat", json={"text": message}, headers=h)
+    assert response.status_code == 422
+    assert len(prompts) == 1 and message in prompts[0]
+    assert client.get(BASE + "/chat").json()["messages"] == []

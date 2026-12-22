@@ -1,41 +1,7 @@
 import { useEffect, useState } from 'react'
-import { applyBall } from '../utils/cricket'
+import { receive } from '../utils/match'
 import { addMissed, startRecap } from '../utils/recap'
 import { api, match, local } from '../services/api'
-function receive(m, e) {
-  switch (e.type) {
-    case 'ball': {
-      const state = applyBall(m.state, e)
-      const last = e.inningsEnd && m.last?.state.innings !== e.innings ? { state } : m.last
-      return {
-        ...m,
-        state,
-        last,
-        previous: m.state.ended ? m.state : m.previous,
-        seq: e.seq,
-        balls: [...m.balls.slice(-89), e],
-      }
-    }
-    case 'chat':
-      return m.messages.some((r) => r.id === e.id)
-        ? m
-        : { ...m, messages: [...m.messages.slice(-59), e] }
-    case 'commentary':
-      return {
-        ...m,
-        balls: m.balls.map((b) =>
-          b.seq === e.seq ? { ...b, commentary: e.commentary, source: e.source } : b
-        ),
-      }
-    case 'leaderboard':
-      return { ...m, leaderboard: e.leaderboard }
-    case 'summary':
-      return e.innings === m.last?.state.innings ? { ...m, last: { ...m.last, summary: e.summary } } : m
-    default:
-      return m
-  }
-}
-
 export function useMatch() {
   const [data, setData] = useState(() => local('score-v1'))
   const [status, setStatus] = useState('Connecting')
