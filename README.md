@@ -1,10 +1,48 @@
 # Krikbuzz Live
 
-A simulated India vs Australia T20 built with **React and FastAPI**. Fans can follow every ball, predict runs, join the chat, compare scores and ask questions about the match.
+A mobile India vs Australia T20 match centre built with **React, FastAPI and WebSockets**. The simulator runs even when nobody is watching. Disconnect for a few deliveries and reconnect to see **While you were away**, a replay summary calculated from the missed delivery IDs.
 
-[Hinglish walkthrough](docs/START-HERE-HINGLISH.md) · [API contract](docs/API.md) · [Test results](docs/VERIFICATION.md) · [Mobile](docs/screenshots/mobile.png) · [Desktop](docs/screenshots/desktop.png)
-After building the frontend and starting FastAPI, open [Swagger UI](http://localhost:3000/docs), [ReDoc](http://localhost:3000/redoc) or the [WebSocket playground](http://localhost:3000/ws-demo). [Import the Postman collection](docs/Krikbuzz.postman_collection.json).
+[Architecture and data model](ARCHITECTURE.md) · [HTTP and WebSocket contract](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Verification](docs/VERIFICATION.md) · [Hinglish walkthrough](docs/START-HERE-HINGLISH.md)
 
+## Quick start with Docker
+
+Use Docker Engine with BuildKit and Compose v2. The first build compiles the CPU model library. The model job verifies the Qwen weights before starting the two FastAPI services. The default stack is local and uses no paid APIs.
+
+```sh
+docker compose build model
+docker compose up -d --no-build
+docker compose ps -a
+```
+
+Open [the local match](http://localhost:3080/), [Swagger](http://localhost:3080/docs), [ReDoc](http://localhost:3080/redoc) or the [WebSocket playground](http://localhost:3080/ws-demo). For HTTPS on a host, see [deployment instructions](docs/DEPLOYMENT.md) and the root [.env.example](.env.example). The non-Docker instructions below use port 3000.
+
+**Test logins** — Viewing, replay and Ask are public. To test chat or predictions, select Sign in → New here? Create account. Use a fresh email and a unique password of at least eight characters. The server issues a fan account. There are no shared admin credentials. Tests provision temporary isolated accounts. Configure a private admin before first launch if required.
+
+## Feature status
+
+| Requirement | How to verify |
+| --- | --- |
+| M1 · Accounts | Register, log out, log back in and call the admin-only simulation endpoint with a fan token. Expect 403. |
+| M2 · Scoring | Compare the scorecard with `/api/matches/demo/balls?since=42`. Each delivery has an ID, including illegal balls. |
+| M3 · Replay | Disconnect in /ws-demo, wait for two balls and reconnect. Use the main page to see the recap and compare its delivery IDs. |
+| M4 · Picks | Choose a bucket from nextPrediction. Opening extras lock the over. Exact, adjacent and opposite buckets earn 10, 3 and 0 points. |
+| M5 · Chat | Test two signed-in sessions. Blocked abuse returns 422 and the sixth message within ten seconds returns 429. |
+| M6 · AI | Ask “Who is the top scorer?” and compare with the scorecard at the cited sequence. Try “How many sixes has Messi hit?” for a refusal. The model runs asynchronously with constrained wording and factual fallbacks. |
+| M7 · UX | Keyboard-accessible dialogs, labelled controls, loading and empty states. Chromium coverage from 320 to 1366 pixels. |
+| G1 and G2 | Compose runs two API processes with Redis on one host. End-of-innings summaries contain three verified lines with AI-selected ordering when available. |
+| Bonus | Offline reload after the first successful online visit. Voice requires a supported microphone and browser. Wicket alerts require a connected tab. Closed-app push is pending. |
+
+[Reconnect screenshot](docs/screenshots/reconnect.png) · [Mobile](docs/screenshots/mobile.png) · [Desktop](docs/screenshots/desktop.png) · [Postman collection](docs/Krikbuzz.postman_collection.json)
+
+## AI usage log
+
+| Scope | Tool and use | Verification |
+| --- | --- | --- |
+| Design and implementation | OpenAI Codex assisted with system design, React UI, the Express-to-FastAPI migration, scoring, persistence, contracts, testing, documentation and deployment configuration. | See the commit history, automated tests and [test evidence](docs/VERIFICATION.md). |
+| Visual assets | The stadium artwork was generated using AI. | Local responsive layout checks and browser screenshots. |
+| Runtime features | Qwen2.5-0.5B Instruct runs on CPU via llama.cpp. It generates constrained commentary, phrases verified answers, classifies chat and selects the leading highlight. | Model smoke test, question-scope tests, moderation cases and live checks. |
+
+The simulator and roster supply the cricket data. Unsupported questions are refused. Generated commentary and statistics can be inspected using the source and seq fields. Qwen weights are downloaded separately. No external cricket feed or hosted AI key is required.
 
 ## Project layout
 
@@ -36,7 +74,7 @@ shared/teams.json             Shared India and Australia lineups
 docs/                         Walkthrough, API, verification, screenshots and licenses
 ```
 
-## Run from the project root
+## Run without Docker from the project root
 
 Tested with Python 3.12 and Node.js 24. Python serves the API, WebSocket and built frontend on one port. Node.js runs frontend tooling and the load driver.
 
@@ -91,6 +129,6 @@ cd ..
 
 The default Python suite skips the native model smoke test. Include it with `RUN_MODEL_TEST=yes python -m pytest backend/tests -q` on a POSIX shell. In PowerShell set `$env:RUN_MODEL_TEST = "yes"` before the test command. Playwright starts an isolated FastAPI server on port 3121. Set CHROMIUM to an installed browser executable to use that browser.
 
-For a running server use `npm --prefix frontend run load -- http://localhost:3000`. The driver uses 50 sockets, checks ordering and latency, compares REST replay and reconnects across the live boundary. Use synchronized clocks. Verify existing match history without writing to it using `python -m backend.scripts.verify_history backend/data/live.db`.
+For the deployment check use `npm --prefix frontend run check:live -- http://localhost:3080` after warming the model. For a standalone load test use `npm --prefix frontend run load -- http://localhost:3000`. The driver uses 50 sockets, checks ordering and latency, compares REST replay and reconnects across the live boundary. Use synchronized clocks. Verify existing match history without writing to it using `python -m backend.scripts.verify_history backend/data/live.db`.
 
 [Architecture and deployment](docs/ARCHITECTURE.md) explains Redis, storage, AI guardrails, scale and hosting. The stadium artwork is AI-generated. Font and flag notices are under [docs/licenses](docs/licenses).

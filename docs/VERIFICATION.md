@@ -1,33 +1,43 @@
-# React + FastAPI verification
+# Verification evidence
 
-All checks ran on one Linux Cloud computer with a two-core CPU quota, Python 3.12, Node.js 24 and Chromium. The endpoints were exercised over localhost. Public network latency still needs a run on the submission URL.
+Tested 22 December on one Linux cloud computer with a two-core quota, Python 3.12, Node.js 24 and Chromium. These are local measurements. Repeat the [live check](DEPLOYMENT.md) against the deployed HTTPS origin before submitting it.
 
-## What was checked
+## Automated checks
 
-| Check | Result |
+| Check | Observed result |
 | --- | --- |
-| Python domain and API contracts | 11 passed, including the 80/2 to 89/3 example, a wide locking an over, simultaneous duplicate picks, exact and adjacent scoring, authentication, role enforcement, rate limits, moderation, REST history, reconnect and database restart. |
-| Local model | 1 additional test passed with Qwen2.5-0.5B. Covered constrained commentary, grounded Q&A, moderation and the three-line summary. |
-| React and browser | 5 checks covering signup, chat, predictions, ranks, Ask, logout, responsive layout, offline reload, reconnect from the last saved cursor and re-creating the FastAPI scorecard in JavaScript. |
-| Migration | Verified all 872 pre-migration deliveries against Python before and after copying SQLite. Compared the entire final snapshot and row counts for accounts, sessions, picks, messages and innings. Tested a fixed legacy password fixture. |
-| Tooling | Vite production build, Ruff lint and formatting checks passed. The frontend npm audit reported no known vulnerabilities at verification time. |
+| `RUN_MODEL_TEST=yes python -m pytest backend/tests -q` | 129 passed, including 116 cases in test_questions.py. The suite also covers authentication and roles, HTTP contracts, long replay, scoring, concurrent picks, moderation, persistence, OpenAPI and the native Qwen smoke test. |
+| `npm --prefix frontend test` | 8 passed in the Playwright suite. Covers isolated browser journeys, offline reload, replay and recap, keyboard focus, responsive widths 320–1366, score parity, an innings boundary and a 700-event recap. The browser suite uses deterministic fallback mode. |
+| `python -m backend.scripts.verify_history backend/data/live.db` | 18,666 consecutive deliveries and the complete stored scorecard reproduced. |
+| Build and lint | Vite production build, Ruff checks and formatting passed. Compose config and the Caddyfile validated. |
+| Manual browser recovery | Mobile Chromium reloaded offline at sequence 18,656. On reconnect it received 18,657–18,661. A six, a dot, a wide, a four and a single added 12 runs across four legal deliveries. [Screenshot](screenshots/reconnect.png). |
 
-## WebSocket delivery
+## Docker rehearsal with the model active
 
-Each run connected 50 clients to the same match for six consecutive balls. Latency starts at the timestamp assigned before persistence and ends on receipt by the load driver. Each stream was checked for missing or duplicate sequence numbers. A separate connection replayed four saved deliveries followed by the next live one.
+The test used the built React assets, Caddy on localhost port 3080, Redis, two FastAPI containers with shared SQLite storage and Qwen2.5-0.5B in both containers. The two FastAPI logs confirmed an even socket split. The staging machine used the prebuilt UI Docker target and the model job verified previously downloaded weights. Public DNS, TLS, an uncached model download inside Docker and the GitHub Actions run remain unverified.
 
-| Local setup | Ball messages | p95 | Maximum | Reconnect |
-| --- | ---: | ---: | ---: | --- |
-| FastAPI with local Qwen enabled | 300 / 300 | 12 ms | 13 ms | Passed |
-| Two FastAPI instances, Redis 7.2.7, 25 clients each, AI off | 300 / 300 | 11 ms | 15 ms | Passed |
+| Sockets | Ball messages | Longest delivery interval | p95 delay | Maximum delay | Reconnect |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 50, six deliveries each | 300/300 | 2,656 ms | 46 ms | 57 ms | Passed |
+| 100, twelve deliveries each | 1,200/1,200 | 2,645 ms | 27 ms | 28 ms | Passed |
 
-The long replay test starts at sequence 47 and crosses several pages of history. The browser test goes offline for 5.8 seconds, reconnects with the saved cursor and checks that all retained deliveries are contiguous.
+Each client checks consecutive sequence IDs, timestamps and nonempty initial commentary. Delay runs from the server timestamp before persistence to arrival at the client. An extra socket receives four historical deliveries then the next live one. The two short runs took place at different stages of model warm-up. They are samples, not a capacity guarantee.
 
-## Limits
+During the 100-socket run, the two API process trees, Redis and Caddy used about 1.58 CPU cores on average. Peak sampled summed resident memory was about 1,601 MiB. Summing resident memory can double-count shared pages. The sample excludes OS and Docker overhead, and the scenario did not include 100 fans asking questions at once. Allow CPU headroom during deployment.
 
-- The two Redis processes share one local SQLite file. These measurements do not establish multi-host capacity.
-- The model uses constrained output with deterministic fallbacks. Its moderation can miss contextual abuse.
-- Voice recognition and browser alerts depend on browser features and permissions. Physical microphone input and device notifications were not verified.
-- All cricket events and labelled demo chat entries are simulated.
+```sh
+npm --prefix frontend run check:live -- http://localhost:3080
+CLIENTS=100 BALLS=12 npm --prefix frontend run load -- http://localhost:3080
+```
 
-See [setup and tests](../README.md) and [the two-instance instructions](ARCHITECTURE.md).
+## Live AI check
+
+At sequence 67 the proxy returned a Qwen answer for the top scorer and refusals for an unknown player and a future result. A separate WebSocket observation ran from delivery 96 through 127. By the time the AI summary arrived, 31 of those 32 deliveries had received an AI replacement event. A follow-up history query confirmed all 32 stored lines had source `ai`. The summary contained exactly three highlights and was retained in the snapshot. India finished 181/3, Kohli made 80 off 42, and the innings had 20 boundaries and six extras. These are simulated test results.
+
+## Observed limitations
+
+- Compiling the native library while simultaneously running the model test caused an inference timeout on the two-core host. With compilation finished, the full test suite passed with unchanged timeouts. Keep builds out of the evaluation window.
+- The first proxy test returned HTTP 403 during WebSocket upgrade because the environment proxy intercepted internal requests. The Compose proxy now sends internal service traffic directly. Both reported runs used this configuration.
+- Unknown players, unsupported scopes and ambiguous names are refused. Supported wording is intentionally bounded. The rule filter remains active when moderation inference times out. It can miss subtle abuse.
+- Both API processes use one local disk. The primary alone advances the match. Production latency and multi-host failover require separate testing.
+- Offline tests used Chromium mobile emulation. Microphone input and device notifications need physical-device verification. Wicket alerts currently require a connected tab.
