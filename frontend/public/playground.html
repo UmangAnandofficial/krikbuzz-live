@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    WebSocket playground · Krikbuzz Live
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f3f7f5;
+      color: #102e2b;
+      font: 16px/1.5 system-ui;
+      margin: 0;
+    }
+    main,
+    nav {
+      width: min(960px, 92%);
+      margin: auto;
+    }
+    nav,
+    form,
+    header {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    nav {
+      padding: 22px 0;
+    }
+    a {
+      color: #006953;
+      font-weight: 600;
+    }
+    nav a:first-child {
+      margin-right: auto;
+      display: flex;
+      gap: 8px;
+      text-decoration: none;
+    }
+    section {
+      background: #053933;
+      color: white;
+      padding: clamp(18px, 4vw, 38px);
+      border-radius: 20px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 38px);
+      margin: 0;
+      letter-spacing: -1px;
+    }
+    p {
+      color: #c3dfd9;
+    }
+    input,
+    button {
+      padding: 12px;
+      border-radius: 9px;
+      border: 0;
+      font: inherit;
+      font-weight: 600;
+    }
+    input {
+      width: 160px;
+      margin-left: 8px;
+    }
+    button {
+      cursor: pointer;
+      background: #75efbe;
+      color: #063931;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    output {
+      color: #91ffcd;
+    }
+    header {
+      justify-content: space-between;
+    }
+    details {
+      background: white;
+      padding: 14px 18px;
+      border-bottom: 1px solid #deeae5;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #log {
+      margin-bottom: 36px;
+    }
+    code {
+      display: block;
+      margin-top: 18px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <nav>
+    <a href="/"><img src="/mark.svg" width="25" alt="" />Krikbuzz Live</a><a href="/docs">Swagger UI</a
+    ><a href="/redoc">Reference</a>
+  </nav>
+  <main>
+    <section>
+      <h1>WebSocket playground</h1>
+      <p>
+        Follow match <b>demo</b>. Leave the cursor blank to join live. Disconnect for a few seconds, then
+        reconnect to replay missed deliveries.
+      </p>
+      <form>
+        <label
+          >Since<input
+            type="number"
+            min="0"
+            max="9007199254740991"
+            placeholder="Latest"
+            id="cursor" /></label
+        ><button id="toggle">Connect</button><output id="status">Disconnected</output>
+      </form>
+      <code id="endpoint">/ws?matchId=demo</code>
+    </section>
+    <header>
+      <h2>Event stream</h2>
+      <label><input style="width: auto" type="checkbox" id="only" /> Balls only</label>
+    </header>
+    <div id="log">Connect to inspect the latest 100 messages. Select an event to view JSON.</div>
+  </main>
+  <script src="/playground.js"></script>
+</html>

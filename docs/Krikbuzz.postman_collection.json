@@ -1,0 +1,277 @@
+{
+  "info": {
+    "name": "Krikbuzz Live",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Accounts",
+      "item": [
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/signup",
+            "description": "Create a fan account. Choose a unique email and your own password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"fan@example.com\",\n  \"password\": \"ChangeMe-729!\",\n  \"name\": \"Anya\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.json().token) pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Exchange credentials for a bearer token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"fan@example.com\",\n  \"password\": \"ChangeMe-729!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.json().token) pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Revoke the current bearer token.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Matches",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health",
+            "description": "Check service availability."
+          }
+        },
+        {
+          "name": "Matches",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/matches",
+            "description": "List matches and the next open over."
+          }
+        },
+        {
+          "name": "Snapshot",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/matches/demo/state",
+            "description": "Read the scoreboard, recent events and AI status. Start the socket at this seq."
+          }
+        },
+        {
+          "name": "Balls",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/matches/demo/balls",
+            "description": "Get every delivery after since in ascending order. Zero returns the full history. Wides advance seq but leave legalBalls unchanged."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predictions",
+      "item": [
+        {
+          "name": "Leaderboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/matches/demo/leaderboard",
+            "description": "Top 100 fans. Exact picks earn 10 points, neighbouring buckets earn 3."
+          }
+        },
+        {
+          "name": "Predictions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/matches/demo/predictions",
+            "description": "Read your last 12 picks. Pending points are null.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Predict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/matches/demo/predictions",
+            "description": "Use nextPrediction from GET /api/matches. The first delivery locks the over, including a wide. One pick per fan.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"innings\": 1,\n  \"over\": 2,\n  \"bucket\": \"6-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fan chat",
+      "item": [
+        {
+          "name": "Messages",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/matches/demo/chat",
+            "description": "Read up to 60 recent messages."
+          }
+        },
+        {
+          "name": "Chat",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/matches/demo/chat",
+            "description": "Send a moderated message. Each fan can send five per ten seconds.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"What a drive!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ask the match",
+      "item": [
+        {
+          "name": "Ask",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/matches/demo/ask",
+            "description": "Ask about recorded play. Unsupported questions receive a refusal. Limit of 30 per minute per IP.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Who is the top scorer?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "item": [
+        {
+          "name": "Simulate",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/matches/demo/simulate",
+            "description": "Admin only. Immediately add one delivery to the live match.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

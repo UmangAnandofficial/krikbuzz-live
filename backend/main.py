@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .api import auth, matches
+from .api.reference import install
 from .core.config import ROOT, Settings
 from .db.store import Problem, Store
 from .services.ai import Assistant
@@ -41,7 +42,10 @@ def create_app(settings: Settings | None = None):
             await runtime.ai.close()
             await runtime.store.close()
 
-    app = FastAPI(title="Krikbuzz Live", version="2.0", lifespan=lifespan, redoc_url=None)
+    app = FastAPI(
+        title="Krikbuzz Live", version="2.0", lifespan=lifespan, redoc_url=None, docs_url=None
+    )
+    install(app)
 
     @app.exception_handler(Problem)
     async def problem(request: Request, exc: Problem):
@@ -64,7 +68,7 @@ def create_app(settings: Settings | None = None):
             response.headers["Cache-Control"] = "no-store"
         elif path == "/sw.js":
             response.headers["Cache-Control"] = "no-cache"
-        if not path.startswith("/docs"):
+        if path not in ("/docs", "/redoc"):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'"
             )

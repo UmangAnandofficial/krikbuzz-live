@@ -1,6 +1,12 @@
 # Krikbuzz Live API
 
 Interactive FastAPI docs are available at [localhost:3000/docs](http://localhost:3000/docs).
+Build the frontend first with `npm --prefix frontend run build` to serve Swagger and ReDoc assets locally. [Read the reference](http://localhost:3000/redoc) or [download OpenAPI](http://localhost:3000/openapi.json).
+
+**Test reconnect** — Open the [playground](http://localhost:3000/ws-demo), leave Since blank and connect. Disconnect after a ball, wait eight seconds and reconnect. The cursor stays at your last delivery. Expand a row to inspect the JSON. The newest events appear first. Replay labels use the server sequence sampled just before connecting.
+
+**Postman** — Import [the collection](Krikbuzz.postman_collection.json), set `baseUrl` and sign up with unique credentials. Login and signup save the bearer token in the collection. Clear it before sharing an export. Read the current nextPrediction before submitting a pick. Regenerate with `python -m backend.scripts.postman`.
+
 
 Send JSON with `Content-Type: application/json`. Authenticated routes use `Authorization: Bearer <token>`. Replace `:id` with `demo`.
 

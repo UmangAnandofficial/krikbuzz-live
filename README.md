@@ -3,6 +3,8 @@
 A simulated India vs Australia T20 built with **React and FastAPI**. Fans can follow every ball, predict runs, join the chat, compare scores and ask questions about the match.
 
 [Hinglish walkthrough](docs/START-HERE-HINGLISH.md) · [API contract](docs/API.md) · [Test results](docs/VERIFICATION.md) · [Mobile](docs/screenshots/mobile.png) · [Desktop](docs/screenshots/desktop.png)
+After building the frontend and starting FastAPI, open [Swagger UI](http://localhost:3000/docs), [ReDoc](http://localhost:3000/redoc) or the [WebSocket playground](http://localhost:3000/ws-demo). [Import the Postman collection](docs/Krikbuzz.postman_collection.json).
+
 
 ## Project layout
 

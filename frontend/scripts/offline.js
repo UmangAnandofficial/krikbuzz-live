@@ -18,3 +18,14 @@ writeFileSync(
     '";\n' +
     sw
 )
+
+// Keep API tools outside the match scorecard's offline cache.
+for (const file of [
+  'swagger-ui-bundle.js',
+  'swagger-ui.css',
+  'redoc.standalone.js',
+  'redoc.standalone.js.LICENSE.txt',
+]) {
+  const pkg = file.startsWith('redoc') ? 'redoc/bundles' : 'swagger-ui-dist'
+  writeFileSync('dist/' + file, readFileSync('node_modules/' + pkg + '/' + file))
+}
