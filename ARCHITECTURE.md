@@ -15,6 +15,10 @@ flowchart TD
     B <-->|publish and subscribe| R
     A <--> Q[Qwen worker A]
     B <--> W[Qwen worker B]
+    A --> N[Wicket notifications]
+    B --> N
+    N --> H[Browser push provider]
+    H --> P
 ```
 
 ## Data and transaction boundaries
@@ -26,6 +30,7 @@ flowchart TD
 | balls | Primary key `(matchId, seq)`. Outcome and post-delivery score persist together. Commentary can be enriched later. |
 | innings | Stores final batting and bowling figures and three highlights per innings. |
 | predictions | Unique `(matchId, innings, overNum, userId)`. The leaderboard aggregates settled points. |
+| push_identity, wicket_alerts | Shared signing identity and expiring opt-ins keyed by match and device endpoint. |
 | chat, limits | Approved messages and rolling request windows shared by the two processes. |
 
 The [schema](backend/db/schema.sql) and [transaction code](backend/db/store.py) are authoritative. Each process serializes SQLite work on a dedicated thread. In one immediate transaction the simulator appends the next delivery, updates the snapshot, settles a completed over and saves a completed innings. The primary publishes after commit. Picking an over takes the same write lock, so a request racing the opening wide cannot be accepted twice or after the over starts. Wides and no-balls increase sequence and runs without advancing the legal count.

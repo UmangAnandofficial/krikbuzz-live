@@ -2,7 +2,7 @@
 
 A mobile India vs Australia T20 match centre built with **React, FastAPI and WebSockets**. The simulator runs even when nobody is watching. Disconnect for a few deliveries and reconnect to see **While you were away**, a replay summary calculated from the missed delivery IDs.
 
-[Architecture and data model](ARCHITECTURE.md) · [HTTP and WebSocket contract](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Verification](docs/VERIFICATION.md) · [Hinglish walkthrough](docs/START-HERE-HINGLISH.md)
+[Architecture and data model](ARCHITECTURE.md) · [HTTP and WebSocket contract](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Verification](docs/VERIFICATION.md) · [Round 2 audit](docs/ROUND-2-AUDIT.md) · [Hinglish walkthrough](docs/START-HERE-HINGLISH.md)
 
 ## Quick start with Docker
 

@@ -1,0 +1,25 @@
+# Krikbuzz Live · Round 2 audit
+
+The following checks were run locally on 22 December. The WebSocket tests used two FastAPI processes and one Redis server on the same machine. The official one-second target applies to every fan on the public link. A local run only establishes a baseline.
+
+| Area | Evidence and how to reproduce it | What still needs checking |
+| --- | --- | --- |
+| M1 · Auth | [Role tests](../backend/tests/test_contract.py) send a fake admin field at signup and simulation. Signup still creates a fan. Anonymous simulation returns 401, a fan gets 403, and a separately provisioned admin can simulate. Logout revokes the token. | Use separate credentials on a future host. Test anonymous access in a fresh browser. |
+| M2 · Scores | [Scoring tests](../backend/tests/test_cricket.py) cover extras, strike rotation, legal overs, all-out innings and chases. [History verifier](../backend/scripts/verify_history.py) reproduced 24,723 events and the saved scorecard. | Simplified simulation rules are listed in [architecture notes](ARCHITECTURE.md). |
+| M3 · Realtime | [Socket tests](../backend/tests/test_contract.py) reconnect partway through a 360-event history. [Load driver](../frontend/scripts/load.js) checks each client, the slowest delivery, the interval between deliveries, REST replay and the first live ball. [Browser tests](../frontend/tests/replay.spec.js) preserve the latest summary over two innings boundaries. | Repeat with 50 clients from a different network against the future HTTPS origin. |
+| M4 · Picks | [Concurrent submissions](../backend/tests/test_contract.py) yield one 201 and one 409. The opening wide locks picks. Exact, adjacent and opposite buckets earn 10, 3 and 0. The live leaderboard and saved points are checked. | The chosen rule settles an innings-ending partial over at its actual runs. Unplayed overs are void. |
+| M5 · Chat | Two sockets receive identical accepted messages. A sixth message in ten seconds gets 429. The rule filter and a simulated classifier-only rejection each produce 422. A rejected message never enters chat history. | The small model can miss subtle insults. A model timeout leaves only the rule filter. |
+| M6 · AI | [Question tests](../backend/tests/test_questions.py) check names, team scope, ambiguity and refusals. [Native Qwen check](../backend/tests/test_model.py) verifies grounded commentary, Ask and summaries. Ball broadcast precedes inference. | Immediate commentary uses the facts until the model finishes. Limited question patterns are intentional. |
+| M7 · Product | [Browser journeys](../frontend/tests/flows.spec.js) exercise keyboard navigation, offline reload, mobile signup, picks and layout widths from 320 to 1366 px. | A physical phone and a screen reader still need manual checks. |
+| G1 · Redis | [Two-process test](VERIFICATION.md) splits clients evenly. The simulator runs on the primary and both processes read the same SQLite WAL database. | A host failure takes both processes down. A separate host needs shared storage and simulator ownership. |
+| G2 · Highlights | [Summary tests](../backend/tests/test_contract.py) reject invented lines and verify the updated summary survives a restart. The model generates one constrained sentence per category and the server validates all three. | During warm-up or timeout the UI labels the immediate scorecard summary. The latest pending summary is retried. |
+| Bonus · Offline | Reload the production build offline after an online visit. Read the saved scorecard, reconnect, then check the recap against missed sequence numbers. | Cache eviction or clearing site data removes that device's copy. |
+| Bonus · Voice | [Voice tests](../frontend/tests/voice.spec.js) pass simulated recognition results to the real Ask API and check typed fallback after microphone failure. | Verify actual speech recognition on a supported phone. |
+| Bonus · Wicket push | [Backend tests](../backend/tests/test_push.py) encrypt and deliver to a provider double, then check what the intended device receives. [Chromium test](../frontend/tests/alerts.spec.js) closes the match tab, injects a PushEvent and checks the registered notification. | [Test a real device and provider](DEPLOYMENT.md#background-wicket-alerts) before claiming end-to-end push. |
+
+## Rehearse the walkthrough
+
+1. Show the delivery ID before disconnecting. Ask someone to choose when to reconnect. Explain why replaying an opening wide increments the cursor and locks a pick without advancing the legal count.
+2. Compare the top scorer with the snapshot at the answer's sequence. Then ask about an unknown player. Show the refusal, the computed facts and the output constraints.
+3. Point to the slowest client in a load run. For 100,000 fans, a 500-byte broadcast alone means about 50 MB of outbound payload. Discuss socket memory, slow-client queues, traffic spikes, replay load and the single SQLite writer. Show which parts were measured.
+4. Explain why the background job sends only from the committing process and why the expiry is 30 minutes in a continuously looping demo.
